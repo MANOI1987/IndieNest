@@ -31,7 +31,7 @@ nonisolated struct User: Codable, Identifiable, Hashable, Sendable {
     var isDeveloper: Bool { role == .developer }
 }
 
-extension User: FetchableRecord, MutablePersistableRecord {
+nonisolated extension User: FetchableRecord, MutablePersistableRecord {
     static let databaseTableName = "users"
 
     mutating func didInsert(_ inserted: InsertionSuccess) {

@@ -22,7 +22,7 @@ nonisolated struct Bookmark: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-extension Bookmark: FetchableRecord, MutablePersistableRecord {
+nonisolated extension Bookmark: FetchableRecord, MutablePersistableRecord {
     static let databaseTableName = "bookmarks"
 
     mutating func didInsert(_ inserted: InsertionSuccess) {

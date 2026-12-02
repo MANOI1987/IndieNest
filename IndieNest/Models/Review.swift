@@ -26,7 +26,7 @@ nonisolated struct Review: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-extension Review: FetchableRecord, MutablePersistableRecord {
+nonisolated extension Review: FetchableRecord, MutablePersistableRecord {
     static let databaseTableName = "reviews"
 
     mutating func didInsert(_ inserted: InsertionSuccess) {

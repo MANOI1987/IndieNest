@@ -38,7 +38,7 @@ nonisolated struct Game: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-extension Game: FetchableRecord, MutablePersistableRecord {
+nonisolated extension Game: FetchableRecord, MutablePersistableRecord {
     static let databaseTableName = "games"
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
