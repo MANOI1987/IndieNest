@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		C0D0259030BF26F000CE1DDF /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = C0D0259130BF26F000CE1DDF /* GRDB */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		C0D0257230BF26EE00CE1DDF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -52,6 +56,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0D0259030BF26F000CE1DDF /* GRDB in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -112,6 +117,7 @@
 			);
 			name = IndieNest;
 			packageProductDependencies = (
+				C0D0259130BF26F000CE1DDF /* GRDB */,
 			);
 			productName = IndieNest;
 			productReference = C0D0256430BF26ED00CE1DDF /* IndieNest.app */;
@@ -195,6 +201,9 @@
 			);
 			mainGroup = C0D0255B30BF26ED00CE1DDF;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C0D0256530BF26ED00CE1DDF /* Products */;
 			projectDirPath = "";
@@ -570,6 +579,24 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+/* Begin XCRemoteSwiftPackageReference section */
+		C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C0D0259130BF26F000CE1DDF /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = C0D0255C30BF26ED00CE1DDF /* Project object */;
 }

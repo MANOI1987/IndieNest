@@ -1,7 +1,7 @@
 -- =====================================================================
 --  IndieNest – ข้อมูลสำหรับทดสอบ (ใช้กับ test.db)
 --  ตั้งชื่อให้อ่านง่าย: player1-6 = ผู้เล่น, dev1-2 = ผู้พัฒนา
---  รหัสผ่านทุกคนเป็นค่าทดสอบ ไม่ใช่รหัสจริง
+--  รหัสผ่านทุกคนคือ test1234 (เก็บเป็น SHA-256 hash แบบที่แอปใช้ตอน login)
 -- =====================================================================
 PRAGMA foreign_keys = ON;
 
@@ -9,14 +9,14 @@ PRAGMA foreign_keys = ON;
 -- users  (user_id 1-6 = player, 7-8 = developer)
 -- ---------------------------------------------------------------------
 INSERT INTO users (user_id, username, email, password, role) VALUES
-  (1, 'player1', 'player1@test.com', 'test1234', 'player'),
-  (2, 'player2', 'player2@test.com', 'test1234', 'player'),
-  (3, 'player3', 'player3@test.com', 'test1234', 'player'),
-  (4, 'player4', 'player4@test.com', 'test1234', 'player'),
-  (5, 'player5', 'player5@test.com', 'test1234', 'player'),
-  (6, 'player6', 'player6@test.com', 'test1234', 'player'),
-  (7, 'dev1',    'dev1@test.com',    'test1234', 'developer'),
-  (8, 'dev2',    'dev2@test.com',    'test1234', 'developer');
+  (1, 'player1', 'player1@test.com', '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'player'),
+  (2, 'player2', 'player2@test.com', '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'player'),
+  (3, 'player3', 'player3@test.com', '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'player'),
+  (4, 'player4', 'player4@test.com', '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'player'),
+  (5, 'player5', 'player5@test.com', '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'player'),
+  (6, 'player6', 'player6@test.com', '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'player'),
+  (7, 'dev1',    'dev1@test.com',    '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'developer'),
+  (8, 'dev2',    'dev2@test.com',    '937e8d5fbb48bd4949536cd65b8d35c426b80d2f830c5c308e2cdec422ae2244', 'developer');
 
 -- ---------------------------------------------------------------------
 -- games  (ชื่อเกม = ประเภท + Game เพื่อให้เห็นทันทีว่าเป็นเกมอะไร)
