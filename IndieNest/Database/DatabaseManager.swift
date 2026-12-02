@@ -354,6 +354,14 @@ class DatabaseManager {
         }
     }
 
+    // นับว่าผู้ใช้คนนี้เขียนรีวิวไปกี่รีวิว (ใช้โชว์ในหน้า Profile)
+    func countReviews(userId: Int64) throws -> Int {
+        try dbQueue.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM reviews WHERE user_id = ?",
+                             arguments: [userId]) ?? 0
+        }
+    }
+
     // =========================================================
     // MARK: - เกมของ Developer (Chakawee ใช้ ในหน้า My Games)
     // =========================================================

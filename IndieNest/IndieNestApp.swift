@@ -42,7 +42,7 @@ struct RootView: View {
             ContentView()
                 // วางแถบไว้ด้านบนของหน้าจอ
                 .safeAreaInset(edge: .top) {
-                    LoggedInBar()   // แถบชั่วคราว ไว้ทดสอบ Logout จนกว่าหน้า Profile (#3) จะเสร็จ
+                    LoggedInBar()   // แถบชั่วคราว: เปิดหน้า Profile ได้ จนกว่าโดจิจะทำเมนูล่าง (MainTabView)
                 }
         } else {
             // ยังไม่ล็อกอิน → หน้า Login
@@ -51,9 +51,11 @@ struct RootView: View {
     }
 }
 
-// แถบด้านบน (ชั่วคราว): บอกว่าใครล็อกอินอยู่ + ปุ่มออกจากระบบ
+// แถบด้านบน (ชั่วคราว): บอกว่าใครล็อกอินอยู่ + ปุ่มเปิดหน้าโปรไฟล์
+// พอโดจิทำ MainTabView (มีแท็บ Profile) เสร็จ ให้ลบแถบนี้ทิ้งได้เลย
 struct LoggedInBar: View {
     @Environment(AuthManager.self) private var auth
+    @State private var showProfile = false      // true = เปิดหน้าโปรไฟล์
 
     var body: some View {
         // HStack = เรียงของจากซ้ายไปขวา
@@ -62,10 +64,15 @@ struct LoggedInBar: View {
             // ?? "" = ถ้าไม่มีค่า (nil) ให้แสดงเป็นข้อความว่าง
             Text("👋 \(auth.currentUser?.username ?? "") (\(auth.currentUser?.role ?? ""))")
             Spacer()    // ดันปุ่มไปชิดขวา
-            Button("ออกจากระบบ") {
-                auth.logout()   // ออกจากระบบ → แอปกลับไปหน้า Login เอง
+            Button {
+                showProfile = true
+            } label: {
+                Label("โปรไฟล์", systemImage: "person.crop.circle")
             }
-            .foregroundStyle(.red)
+        }
+        // เปิดหน้าโปรไฟล์แบบเลื่อนขึ้นจากด้านล่าง (ออกจากระบบได้ในหน้านั้น)
+        .sheet(isPresented: $showProfile) {
+            ProfileView()
         }
         .font(.footnote)
         .padding(.horizontal)       // เว้นซ้ายขวา
