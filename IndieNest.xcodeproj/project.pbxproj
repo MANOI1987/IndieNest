@@ -31,6 +31,8 @@
 		C0D0256430BF26ED00CE1DDF /* IndieNest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IndieNest.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0D0257130BF26EE00CE1DDF /* IndieNestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IndieNestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0D0257B30BF26EF00CE1DDF /* IndieNestUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IndieNestUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0D0259330BF26F000CE1DDF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		C0D0259430BF26F000CE1DDF /* TEAM_PLAN.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = TEAM_PLAN.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -80,6 +82,8 @@
 		C0D0255B30BF26ED00CE1DDF = {
 			isa = PBXGroup;
 			children = (
+				C0D0259330BF26F000CE1DDF /* README.md */,
+				C0D0259430BF26F000CE1DDF /* TEAM_PLAN.md */,
 				C0D0256630BF26ED00CE1DDF /* IndieNest */,
 				C0D0257430BF26EE00CE1DDF /* IndieNestTests */,
 				C0D0257E30BF26EF00CE1DDF /* IndieNestUITests */,
