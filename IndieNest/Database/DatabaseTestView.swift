@@ -3,17 +3,26 @@
 //  IndieNest
 //
 //  ไฟล์นี้คืออะไร:
-//  หน้าจอ "ทดสอบฐานข้อมูล" ใช้ดูว่าดึงข้อมูลจาก test.db ได้จริงไหม
+//  หน้าจอ "ดูข้อมูลในฐานข้อมูล" ใช้ดูว่าใน test.db มีข้อมูลอะไรบ้าง ครบทั้ง 4 ตาราง
+//  (users, games, reviews, bookmarks) + ทดสอบ Login และ Hidden Gems
 //  ไว้ดูตอนพัฒนาเท่านั้น ไม่ใช่หน้าจริงของแอป
 //  ดูได้ใน Canvas ด้านขวาของ Xcode (Editor → Canvas)
 //
+//  ข้อมูลจริงเก็บอยู่ที่ไฟล์:
+//      database/sqlite/test.db        ← ต้นฉบับ (เปิดดูใน DBeaver ได้)
+//      IndieNest/Database/test.db     ← สำเนาที่ฝังไปกับแอป
+//
 
-import SwiftUI
+import SwiftUI     // ชุดคำสั่งสร้างหน้าจอ
+import GRDB        // ใช้ fetchAll ดึงข้อมูลทั้งตารางตรงๆ
 
 struct DatabaseTestView: View {
     // @State = ตัวแปรของหน้าจอ ค่าเปลี่ยนเมื่อไหร่หน้าจอวาดใหม่เอง
-    @State private var latestGames: [GameSummary] = []   // รายการเกมล่าสุด (เริ่มต้นว่าง)
-    @State private var hiddenGems: [GameSummary] = []    // รายการ Hidden Gems
+    @State private var users: [User] = []                // ตาราง users
+    @State private var latestGames: [GameSummary] = []   // ตาราง games (+ คะแนนเฉลี่ย)
+    @State private var reviews: [Review] = []            // ตาราง reviews
+    @State private var bookmarks: [Bookmark] = []        // ตาราง bookmarks
+    @State private var hiddenGems: [GameSummary] = []    // ผลของ Hidden Gems
     @State private var loginMessage = ""                 // ผลการทดสอบ Login
     @State private var errorMessage = ""                 // ข้อความ error (ถ้ามี)
 
@@ -21,46 +30,97 @@ struct DatabaseTestView: View {
         NavigationStack {
             // List = รายการแบบเลื่อนได้ (เหมือนหน้า Settings ของ iPhone)
             List {
-                // กล่อง 1: ผลทดสอบ Login
+                // ---------- ผลทดสอบ Login ----------
                 Section("ทดสอบ Login (player1 / test1234)") {
                     Text(loginMessage)
                 }
 
-                // กล่อง 2: เกมล่าสุด  (\(...) = เอาค่าตัวแปรมาใส่ในข้อความ)
-                Section("Home Feed – เกมล่าสุด (\(latestGames.count) เกม)") {
-                    // ForEach = วนสร้างแถว 1 แถวต่อ 1 เกม
+                // ---------- ตาราง users ----------
+                // \(...) = เอาค่าตัวแปรมาใส่ในข้อความ
+                Section("ตาราง users (\(users.count) คน)") {
+                    // ForEach = วนสร้างแถว 1 แถวต่อข้อมูล 1 ชิ้น
+                    ForEach(users) { user in
+                        HStack {
+                            Text("#\(user.id ?? 0)")            // user_id
+                                .foregroundStyle(.secondary)
+                            Text(user.username).bold()          // ชื่อผู้ใช้
+                            Text(user.email)                    // อีเมล
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text(user.role)                     // player / developer
+                                .font(.caption)
+                                .foregroundStyle(user.role == "developer" ? .orange : .blue)
+                        }
+                    }
+                }
+
+                // ---------- ตาราง games ----------
+                Section("ตาราง games (\(latestGames.count) เกม)") {
                     ForEach(latestGames) { game in
                         GameRow(game: game)
                     }
                 }
 
-                // กล่อง 3: Hidden Gems
+                // ---------- ตาราง reviews ----------
+                Section("ตาราง reviews (\(reviews.count) รีวิว)") {
+                    ForEach(reviews) { review in
+                        HStack {
+                            // แสดงเป็น "เกม #1 โดย user #2"
+                            Text("เกม #\(review.gameId) โดย user #\(review.userId)")
+                                .font(.caption)
+                            Spacer()
+                            Text(String(repeating: "⭐️", count: review.rating))   // ดาวตามคะแนน
+                                .font(.caption)
+                            Text(review.comment ?? "")                             // ข้อความรีวิว
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                // ---------- ตาราง bookmarks ----------
+                Section("ตาราง bookmarks (\(bookmarks.count) รายการ)") {
+                    ForEach(bookmarks) { bookmark in
+                        Text("user #\(bookmark.userId) บันทึกเกม #\(bookmark.gameId)")
+                            .font(.caption)
+                    }
+                }
+
+                // ---------- Hidden Gems ----------
                 Section("Hidden Gems (\(hiddenGems.count) เกม)") {
                     ForEach(hiddenGems) { game in
                         GameRow(game: game)
                     }
                 }
 
-                // กล่อง 4: error (โชว์เฉพาะตอนมี error)
+                // ---------- error (โชว์เฉพาะตอนมี error) ----------
                 if !errorMessage.isEmpty {
                     Section("Error") {
                         Text(errorMessage).foregroundStyle(.red)
                     }
                 }
             }
-            .navigationTitle("ทดสอบฐานข้อมูล")     // ชื่อหน้าด้านบน
+            .navigationTitle("ข้อมูลในฐานข้อมูล")    // ชื่อหน้าด้านบน
             .onAppear(perform: loadData)            // พอหน้าจอขึ้นมา → เรียก loadData()
         }
     }
 
-    // ดึงข้อมูลจาก DatabaseManager มาใส่ตัวแปร (หน้าจอจะอัปเดตเอง)
+    // ดึงข้อมูลจากฐานข้อมูลมาใส่ตัวแปร (หน้าจอจะอัปเดตเอง)
     func loadData() {
+        let db = DatabaseManager.shared
         do {
-            latestGames = try DatabaseManager.shared.fetchLatestGames()   // ดึงเกมล่าสุด
-            hiddenGems = try DatabaseManager.shared.fetchHiddenGems()     // ดึง Hidden Gems
+            // ดึงทุกแถวของแต่ละตาราง (fetchAll = เอามาทั้งหมด)
+            users = try db.dbQueue.read { try User.fetchAll($0) }
+            reviews = try db.dbQueue.read { try Review.fetchAll($0) }
+            bookmarks = try db.dbQueue.read { try Bookmark.fetchAll($0) }
+
+            // ใช้ฟังก์ชันใน DatabaseManager
+            latestGames = try db.fetchLatestGames()
+            hiddenGems = try db.fetchHiddenGems()
 
             // ลองล็อกอินด้วยบัญชีทดสอบ
-            if let user = try DatabaseManager.shared.login(usernameOrEmail: "player1", password: "test1234") {
+            if let user = try db.login(usernameOrEmail: "player1", password: "test1234") {
                 loginMessage = "✅ เข้าสู่ระบบได้: \(user.username) (\(user.role))"
             } else {
                 loginMessage = "❌ เข้าสู่ระบบไม่ได้"
@@ -79,7 +139,7 @@ private struct GameRow: View {
     var body: some View {
         // VStack(alignment: .leading) = เรียงบนลงล่าง ชิดซ้าย
         VStack(alignment: .leading, spacing: 4) {
-            Text(game.title).font(.headline)                        // ชื่อเกม ตัวหนา
+            Text("#\(game.id) \(game.title)").font(.headline)       // เลขเกม + ชื่อเกม
             Text("\(game.genre) • โดย \(game.developerName)")       // ประเภท + คนทำ
                 .font(.subheadline)
                 .foregroundStyle(.secondary)                        // สีเทา
