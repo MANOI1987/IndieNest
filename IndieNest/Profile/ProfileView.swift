@@ -71,6 +71,16 @@ struct ProfileView: View {
                     }
                 }
 
+                // ---------- เมนูของทุกคน ----------
+                Section {
+                    // กดแล้วไปหน้า "เกมที่บันทึกไว้" (My Bookmarks)
+                    NavigationLink {
+                        BookmarksView()
+                    } label: {
+                        Label("เกมที่บันทึกไว้ (My Bookmarks)", systemImage: "bookmark")
+                    }
+                }
+
                 // ---------- เมนูของ Developer เท่านั้น ----------
                 if auth.isDeveloper {
                     Section("สำหรับ Developer") {

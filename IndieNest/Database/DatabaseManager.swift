@@ -266,6 +266,14 @@ class DatabaseManager {
         }
     }
 
+    // เอาเกมออกจากรายการที่บันทึกไว้ (ใช้ในหน้า Bookmarks)
+    func removeBookmark(userId: Int64, gameId: Int64) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM bookmarks WHERE user_id = ? AND game_id = ?",
+                           arguments: [userId, gameId])
+        }
+    }
+
     // ปุ่มบุ๊กมาร์ก: กดครั้งแรก = บันทึก, กดอีกครั้ง = ยกเลิก
     // คืนค่า true = ตอนนี้บันทึกอยู่, false = ยกเลิกแล้ว
     func toggleBookmark(userId: Int64, gameId: Int64) throws -> Bool {
