@@ -2,81 +2,94 @@
 //  DatabaseTestView.swift
 //  IndieNest
 //
-//  หน้าจอสำหรับเช็กว่าฐานข้อมูลทำงาน (ไว้ดูตอนพัฒนาเท่านั้น ไม่ใช่หน้าจริงของแอป)
-//  ดูได้ใน Canvas ด้านขวาของ Xcode (Editor → Canvas หรือกด ⌥⌘↩)
+//  ไฟล์นี้คืออะไร:
+//  หน้าจอ "ทดสอบฐานข้อมูล" ใช้ดูว่าดึงข้อมูลจาก test.db ได้จริงไหม
+//  ไว้ดูตอนพัฒนาเท่านั้น ไม่ใช่หน้าจริงของแอป
+//  ดูได้ใน Canvas ด้านขวาของ Xcode (Editor → Canvas)
 //
 
 import SwiftUI
 
 struct DatabaseTestView: View {
-    @State private var latestGames: [GameSummary] = []
-    @State private var hiddenGems: [GameSummary] = []
-    @State private var loginMessage = ""
-    @State private var errorMessage = ""
+    // @State = ตัวแปรของหน้าจอ ค่าเปลี่ยนเมื่อไหร่หน้าจอวาดใหม่เอง
+    @State private var latestGames: [GameSummary] = []   // รายการเกมล่าสุด (เริ่มต้นว่าง)
+    @State private var hiddenGems: [GameSummary] = []    // รายการ Hidden Gems
+    @State private var loginMessage = ""                 // ผลการทดสอบ Login
+    @State private var errorMessage = ""                 // ข้อความ error (ถ้ามี)
 
     var body: some View {
         NavigationStack {
+            // List = รายการแบบเลื่อนได้ (เหมือนหน้า Settings ของ iPhone)
             List {
+                // กล่อง 1: ผลทดสอบ Login
                 Section("ทดสอบ Login (player1 / test1234)") {
                     Text(loginMessage)
                 }
 
+                // กล่อง 2: เกมล่าสุด  (\(...) = เอาค่าตัวแปรมาใส่ในข้อความ)
                 Section("Home Feed – เกมล่าสุด (\(latestGames.count) เกม)") {
+                    // ForEach = วนสร้างแถว 1 แถวต่อ 1 เกม
                     ForEach(latestGames) { game in
                         GameRow(game: game)
                     }
                 }
 
+                // กล่อง 3: Hidden Gems
                 Section("Hidden Gems (\(hiddenGems.count) เกม)") {
                     ForEach(hiddenGems) { game in
                         GameRow(game: game)
                     }
                 }
 
+                // กล่อง 4: error (โชว์เฉพาะตอนมี error)
                 if !errorMessage.isEmpty {
                     Section("Error") {
                         Text(errorMessage).foregroundStyle(.red)
                     }
                 }
             }
-            .navigationTitle("ทดสอบฐานข้อมูล")
-            .onAppear(perform: loadData)
+            .navigationTitle("ทดสอบฐานข้อมูล")     // ชื่อหน้าด้านบน
+            .onAppear(perform: loadData)            // พอหน้าจอขึ้นมา → เรียก loadData()
         }
     }
 
-    // ดึงข้อมูลจาก DatabaseManager มาแสดง
+    // ดึงข้อมูลจาก DatabaseManager มาใส่ตัวแปร (หน้าจอจะอัปเดตเอง)
     func loadData() {
         do {
-            latestGames = try DatabaseManager.shared.fetchLatestGames()
-            hiddenGems = try DatabaseManager.shared.fetchHiddenGems()
+            latestGames = try DatabaseManager.shared.fetchLatestGames()   // ดึงเกมล่าสุด
+            hiddenGems = try DatabaseManager.shared.fetchHiddenGems()     // ดึง Hidden Gems
 
+            // ลองล็อกอินด้วยบัญชีทดสอบ
             if let user = try DatabaseManager.shared.login(usernameOrEmail: "player1", password: "test1234") {
                 loginMessage = "✅ เข้าสู่ระบบได้: \(user.username) (\(user.role))"
             } else {
                 loginMessage = "❌ เข้าสู่ระบบไม่ได้"
             }
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = error.localizedDescription   // เกิด error → เก็บข้อความไว้โชว์
         }
     }
 }
 
-// แถวแสดงเกม 1 เกม
+// หน้าตาแถว 1 แถว = เกม 1 เกม
+// private = ใช้ได้เฉพาะในไฟล์นี้
 private struct GameRow: View {
-    let game: GameSummary
+    let game: GameSummary       // เกมที่จะแสดง (ส่งมาจากข้างบน)
 
     var body: some View {
+        // VStack(alignment: .leading) = เรียงบนลงล่าง ชิดซ้าย
         VStack(alignment: .leading, spacing: 4) {
-            Text(game.title).font(.headline)
-            Text("\(game.genre) • โดย \(game.developerName)")
+            Text(game.title).font(.headline)                        // ชื่อเกม ตัวหนา
+            Text("\(game.genre) • โดย \(game.developerName)")       // ประเภท + คนทำ
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text("⭐️ \(game.ratingText)  (\(game.reviewCount) รีวิว)")
+                .foregroundStyle(.secondary)                        // สีเทา
+            Text("⭐️ \(game.ratingText)  (\(game.reviewCount) รีวิว)") // คะแนน + จำนวนรีวิว
                 .font(.caption)
         }
     }
 }
 
+// ตัวอย่างใน Canvas
 #Preview {
     DatabaseTestView()
 }

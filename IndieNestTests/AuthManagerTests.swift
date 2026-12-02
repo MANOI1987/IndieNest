@@ -2,20 +2,26 @@
 //  AuthManagerTests.swift
 //  IndieNestTests
 //
-//  ทดสอบ Login / Register / Logout / จำผู้ใช้ไว้ตอนเปิดแอปใหม่
+//  ไฟล์นี้คืออะไร:
+//  "เทสอัตโนมัติ" ของระบบ Login — เช็กว่า Login / Register / Logout / จำผู้ใช้ ทำงานถูก
+//  รันเทสใน Xcode: กด ⌘U
+//
+//    @Test        = เทส 1 ข้อ
+//    #expect(...) = "คาดว่า..." ถ้าไม่จริง เทสไม่ผ่าน
 //
 
-import Foundation
-import Testing
-@testable import IndieNest
+import Foundation          // ชุดคำสั่งพื้นฐาน
+import Testing             // ชุดคำสั่งเขียนเทสของ Apple
+@testable import IndieNest // ดึงโค้ดของแอปมาทดสอบ
 
 @MainActor
 struct AuthManagerTests {
 
     // ใช้สำเนา test.db + ที่เก็บค่าแยกต่างหาก จะได้ไม่ปนกับแอปจริง
-    let db: DatabaseManager
-    let defaults: UserDefaults
+    let db: DatabaseManager       // ฐานข้อมูลสำเนาสำหรับเทส
+    let defaults: UserDefaults    // ที่เก็บค่าแยกสำหรับเทส (ไม่ปนกับแอปจริง)
 
+    // init = เตรียมของก่อนเทสแต่ละข้อ (คัดลอก test.db + สร้างที่เก็บค่าใหม่)
     init() throws {
         let source = Bundle.main.url(forResource: "test.db", withExtension: nil)!
         let copy = FileManager.default.temporaryDirectory
@@ -25,6 +31,7 @@ struct AuthManagerTests {
         defaults = UserDefaults(suiteName: "auth-test-\(UUID().uuidString)")!
     }
 
+    // เทส: ชื่อและรหัสถูก → ล็อกอินได้ และเป็น player
     @Test func loginSuccess() {
         let auth = AuthManager(db: db, defaults: defaults)
         #expect(auth.login(usernameOrEmail: "player1", password: "test1234") == nil)
@@ -33,23 +40,27 @@ struct AuthManagerTests {
         #expect(auth.isDeveloper == false)
     }
 
+    // เทส: รหัสผิด → ได้ข้อความ error และยังไม่ล็อกอิน
     @Test func loginWrongPassword() {
         let auth = AuthManager(db: db, defaults: defaults)
         #expect(auth.login(usernameOrEmail: "player1", password: "wrong") == "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
         #expect(auth.isLoggedIn == false)
     }
 
+    // เทส: ไม่กรอกอะไรเลย → ได้ข้อความให้กรอกให้ครบ
     @Test func loginEmptyFields() {
         let auth = AuthManager(db: db, defaults: defaults)
         #expect(auth.login(usernameOrEmail: "", password: "") == "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน")
     }
 
+    // เทส: ล็อกอินด้วยอีเมล developer → isDeveloper ต้องเป็น true
     @Test func developerLogin() {
         let auth = AuthManager(db: db, defaults: defaults)
         #expect(auth.login(usernameOrEmail: "dev1@test.com", password: "test1234") == nil)
         #expect(auth.isDeveloper)
     }
 
+    // เทส: สมัครเสร็จ → ล็อกอินให้อัตโนมัติ
     @Test func registerThenLoggedIn() {
         let auth = AuthManager(db: db, defaults: defaults)
         let error = auth.register(username: "newdev", email: "newdev@test.com",
@@ -59,6 +70,7 @@ struct AuthManagerTests {
         #expect(auth.isDeveloper)
     }
 
+    // เทส: รหัสไม่ตรงกัน / อีเมลไม่มี @ / ชื่อซ้ำ → สมัครไม่ได้
     @Test func registerErrors() {
         let auth = AuthManager(db: db, defaults: defaults)
         #expect(auth.register(username: "a", email: "a@test.com", password: "1",
@@ -70,6 +82,7 @@ struct AuthManagerTests {
         #expect(auth.isLoggedIn == false)
     }
 
+    // เทส: ปิดแล้วเปิดแอปใหม่ยังล็อกอินอยู่ และหลัง Logout ต้องไม่ล็อกอิน
     @Test func rememberLoginAndLogout() {
         let first = AuthManager(db: db, defaults: defaults)
         _ = first.login(usernameOrEmail: "player2", password: "test1234")
