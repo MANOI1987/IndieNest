@@ -37,6 +37,7 @@ sh database/sqlite/build.sh
 |---|---|
 | `IndieNest/Database/DatabaseManager.swift` | ฟังก์ชันทั้งหมดที่หน้าจอเรียกใช้ |
 | `IndieNest/Models/` | `User`, `Game`, `GameSummary`, `Review`, `Bookmark` |
+| `IndieNest/Database/DatabaseTestView.swift` | หน้าจอทดสอบ ดูข้อมูลจริงจากฐานข้อมูลใน Canvas |
 | `IndieNestTests/DatabaseManagerTests.swift` | เทสของฐานข้อมูล (กด ⌘U ใน Xcode) |
 
 ```swift
@@ -44,5 +45,6 @@ let games = try DatabaseManager.shared.fetchLatestGames()
 let user  = try DatabaseManager.shared.login(usernameOrEmail: "player1", password: "test1234")
 ```
 
-- กด Run ใน Xcode (Debug) แอปจะใช้ **`test.db`** ส่วนตอน Release จะใช้ `indienest.db`
+- ตอนนี้แอปใช้ **`test.db`** ถ้าจะใช้ฐานข้อมูลจริงให้แก้ `fileName` ใน `DatabaseManager.swift` เป็น `"indienest.db"`
+- อยากดูว่าฐานข้อมูลทำงานไหม ให้เปิด `IndieNest/Database/DatabaseTestView.swift` แล้วดูที่ Canvas ด้านขวา
 - เปิดแอปครั้งแรก ไฟล์จะถูกคัดลอกไปไว้ในเครื่องจำลอง ถ้าแก้ `.db` แล้วอยากเห็นข้อมูลใหม่ ให้ลบแอปออกจาก Simulator แล้วกด Run ใหม่

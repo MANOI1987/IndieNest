@@ -2,87 +2,85 @@
 //  DatabaseManager.swift
 //  IndieNest
 //
-//  จุดเดียวที่แอปคุยกับฐานข้อมูล SQLite (ผ่าน GRDB)
-//  เจ้าของไฟล์: Chakawee — ถ้าต้องการฟังก์ชันเพิ่ม ให้เปิด Issue หรือบอกในกลุ่ม
+//  ไฟล์นี้เป็นตัวกลางระหว่าง "หน้าจอ" กับ "ฐานข้อมูล SQLite"
+//  หน้าจอไม่ต้องเขียน SQL เอง แค่เรียกฟังก์ชันในนี้
 //
-//  วิธีใช้ในหน้าจอ:
-//      let games = try DatabaseManager.shared.fetchLatestGames()
+//  วิธีใช้:  let games = try DatabaseManager.shared.fetchLatestGames()
+//
+//  เจ้าของไฟล์: Chakawee (ถ้าโดจิอยากได้ฟังก์ชันเพิ่ม บอกในกลุ่มหรือเปิด Issue)
 //
 
 import Foundation
 import CryptoKit
 import GRDB
 
-/// ข้อผิดพลาดที่หน้าจอควรแสดงให้ผู้ใช้เห็น
-nonisolated enum AppError: LocalizedError, Equatable {
+// ข้อความ error ที่จะแสดงให้ผู้ใช้เห็น
+nonisolated enum AppError: LocalizedError {
     case usernameTaken
     case emailTaken
     case invalidRating
-    case emptyField(String)
+    case emptyField
 
     var errorDescription: String? {
         switch self {
         case .usernameTaken: return "ชื่อผู้ใช้นี้มีคนใช้แล้ว"
-        case .emailTaken: return "อีเมลนี้มีคนใช้แล้ว"
+        case .emailTaken:    return "อีเมลนี้มีคนใช้แล้ว"
         case .invalidRating: return "ให้ดาวได้ 1 ถึง 5 ดวงเท่านั้น"
-        case .emptyField(let name): return "กรุณากรอก\(name)"
+        case .emptyField:    return "กรุณากรอกข้อมูลให้ครบ"
         }
     }
 }
 
-nonisolated final class DatabaseManager: Sendable {
+class DatabaseManager {
 
-    /// ตัวที่ทั้งแอปใช้ร่วมกัน
-    /// - Debug (กด Run ใน Xcode) ใช้ test.db  → มีบัญชีทดสอบ player1-6, dev1-2 (รหัส test1234)
-    /// - Release ใช้ indienest.db
-    static let shared: DatabaseManager = {
+    // ทั้งแอปใช้ตัวนี้ตัวเดียว
+    static let shared = DatabaseManager()
+
+    // ตอนพัฒนาใช้ test.db (มีบัญชี player1-6, dev1-2 รหัส test1234)
+    // ตอนส่งงานจริงเปลี่ยนเป็น "indienest.db"
+    static let fileName = "test.db"
+
+    var dbQueue: DatabaseQueue
+
+    // เปิดฐานข้อมูลของแอป
+    init() {
         do {
-            return try DatabaseManager(bundledFileName: bundledFileName)
+            let path = try DatabaseManager.copyDatabaseIfNeeded()
+            dbQueue = try DatabaseQueue(path: path)
         } catch {
             fatalError("เปิดฐานข้อมูลไม่ได้: \(error)")
         }
-    }()
+    }
 
-    #if DEBUG
-    static let bundledFileName = "test.db"
-    #else
-    static let bundledFileName = "indienest.db"
-    #endif
-
-    let dbQueue: DatabaseQueue
-
-    /// เปิดฐานข้อมูลจากไฟล์ที่ระบุ (ใช้ในการทดสอบ)
+    // เปิดฐานข้อมูลจากไฟล์ที่ระบุ (ใช้ในเทส)
     init(path: String) throws {
         dbQueue = try DatabaseQueue(path: path)
     }
 
-    /// คัดลอกไฟล์ .db ที่ฝังมากับแอปไปไว้ใน Application Support ครั้งแรก
-    /// (ไฟล์ในแอปแก้ไขไม่ได้ ต้องคัดลอกออกมาก่อนถึงจะเขียนข้อมูลได้)
-    convenience init(bundledFileName: String) throws {
-        let url = try Self.writableURL(for: bundledFileName)
-        try self.init(path: url.path)
-    }
+    // ไฟล์ .db ที่อยู่ในแอปแก้ไขไม่ได้
+    // เลยต้องคัดลอกไปไว้ในโฟลเดอร์ของเครื่องก่อน (ทำแค่ครั้งแรก)
+    static func copyDatabaseIfNeeded() throws -> String {
+        let folder = try FileManager.default.url(for: .applicationSupportDirectory,
+                                                 in: .userDomainMask,
+                                                 appropriateFor: nil,
+                                                 create: true)
+        let target = folder.appendingPathComponent(fileName)
 
-    static func writableURL(for fileName: String) throws -> URL {
-        let folder = try FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: true)
-        let url = folder.appendingPathComponent(fileName)
-        if !FileManager.default.fileExists(atPath: url.path) {
-            let name = (fileName as NSString).deletingPathExtension
-            let ext = (fileName as NSString).pathExtension
-            guard let bundled = Bundle.main.url(forResource: name, withExtension: ext) else {
-                throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: fileName])
-            }
-            try FileManager.default.copyItem(at: bundled, to: url)
+        if !FileManager.default.fileExists(atPath: target.path) {
+            let source = Bundle.main.url(forResource: fileName, withExtension: nil)!
+            try FileManager.default.copyItem(at: source, to: target)
         }
-        return url
+        return target.path
     }
 
-    // MARK: - SQL ที่ใช้ซ้ำ
+    // แปลงรหัสผ่านเป็น hash ก่อนเก็บ (ไม่เก็บรหัสจริงในฐานข้อมูล)
+    static func hashPassword(_ password: String) -> String {
+        let digest = SHA256.hash(data: Data(password.utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
 
-    /// เกม + ชื่อผู้พัฒนา + คะแนนเฉลี่ย + จำนวนรีวิว (ต่อด้วย WHERE / GROUP BY เอง)
-    private static let summarySelect = """
+    // SQL ส่วนหัวที่ใช้ซ้ำ: ดึงเกม + ชื่อ developer + คะแนนเฉลี่ย + จำนวนรีวิว
+    let gameSummarySQL = """
         SELECT g.*,
                u.username         AS developer_name,
                AVG(r.rating)      AS avg_rating,
@@ -92,240 +90,245 @@ nonisolated final class DatabaseManager: Sendable {
         LEFT JOIN reviews r ON r.game_id = g.game_id
         """
 
-    static func hashPassword(_ password: String) -> String {
-        SHA256.hash(data: Data(password.utf8))
-            .map { String(format: "%02x", $0) }
-            .joined()
-    }
-
+    // =========================================================
     // MARK: - เกม (โดจิใช้)
+    // =========================================================
 
-    /// Home Feed: เกมล่าสุดก่อน
+    // Home Feed: เกมล่าสุดอยู่บนสุด
     func fetchLatestGames() throws -> [GameSummary] {
-        try dbQueue.read { db in
-            try GameSummary.fetchAll(db, sql: """
-                \(Self.summarySelect)
-                GROUP BY g.game_id
-                ORDER BY g.created_at DESC, g.game_id DESC
-                """)
-        }
-    }
-
-    /// Explore: ค้นหาชื่อ + กรองประเภท + เรียงลำดับ
-    /// - text: ว่างได้ (= ไม่ค้นหา)   - genre: nil = ทุกประเภท
-    func searchGames(text: String = "", genre: Genre? = nil, sort: GameSort = .latest) throws -> [GameSummary] {
-        let order: String
-        switch sort {
-        case .latest:
-            order = "g.created_at DESC, g.game_id DESC"
-        case .highestRated:
-            order = "avg_rating IS NULL, avg_rating DESC, review_count DESC"
-        }
-        let pattern = "%\(text.trimmingCharacters(in: .whitespaces))%"
+        let sql = gameSummarySQL + """
+             GROUP BY g.game_id
+             ORDER BY g.created_at DESC
+            """
         return try dbQueue.read { db in
-            try GameSummary.fetchAll(db, sql: """
-                \(Self.summarySelect)
-                WHERE g.title LIKE ?
-                  AND (? IS NULL OR g.genre = ?)
-                GROUP BY g.game_id
-                ORDER BY \(order)
-                """, arguments: [pattern, genre, genre])
+            try GameSummary.fetchAll(db, sql: sql)
         }
     }
 
-    /// Hidden Gems: เกมที่มีรีวิว 1-5 รีวิว และคะแนนเฉลี่ยตั้งแต่ 4.0 ขึ้นไป
+    // Explore: ค้นหาชื่อ + กรองประเภท + เรียงลำดับ
+    // text = "" คือไม่ค้นหา, genre = nil คือทุกประเภท
+    // sort = "Latest" หรือ "Highest Rated"
+    func searchGames(text: String = "", genre: String? = nil, sort: String = "Latest") throws -> [GameSummary] {
+        var sql = gameSummarySQL + " WHERE g.title LIKE ?"
+        var arguments: [String] = ["%\(text)%"]
+
+        if let genre {
+            sql += " AND g.genre = ?"
+            arguments.append(genre)
+        }
+
+        sql += " GROUP BY g.game_id"
+
+        if sort == "Highest Rated" {
+            sql += " ORDER BY avg_rating IS NULL, avg_rating DESC"   // เกมที่ยังไม่มีรีวิวไปอยู่ท้ายสุด
+        } else {
+            sql += " ORDER BY g.created_at DESC"
+        }
+
+        let finalSQL = sql
+        let finalArguments = StatementArguments(arguments)
+        return try dbQueue.read { db in
+            try GameSummary.fetchAll(db, sql: finalSQL, arguments: finalArguments)
+        }
+    }
+
+    // Hidden Gems: รีวิวน้อย (1-5 รีวิว) แต่คะแนนเฉลี่ยดี (4.0 ขึ้นไป)
     func fetchHiddenGems() throws -> [GameSummary] {
-        try dbQueue.read { db in
-            try GameSummary.fetchAll(db, sql: """
-                \(Self.summarySelect)
-                GROUP BY g.game_id
-                HAVING COUNT(r.review_id) BETWEEN 1 AND 5
-                   AND AVG(r.rating) >= 4.0
-                ORDER BY avg_rating DESC, review_count DESC
-                """)
+        let sql = gameSummarySQL + """
+             GROUP BY g.game_id
+             HAVING COUNT(r.review_id) BETWEEN 1 AND 5
+                AND AVG(r.rating) >= 4.0
+             ORDER BY avg_rating DESC
+            """
+        return try dbQueue.read { db in
+            try GameSummary.fetchAll(db, sql: sql)
         }
     }
 
-    /// Game Details: ข้อมูลเกม 1 เกม
+    // Game Details: ข้อมูลเกม 1 เกม (nil = ไม่เจอเกม)
     func fetchGame(id: Int64) throws -> GameSummary? {
-        try dbQueue.read { db in
-            try GameSummary.fetchOne(db, sql: """
-                \(Self.summarySelect)
-                WHERE g.game_id = ?
-                GROUP BY g.game_id
-                """, arguments: [id])
+        let sql = gameSummarySQL + " WHERE g.game_id = ? GROUP BY g.game_id"
+        return try dbQueue.read { db in
+            try GameSummary.fetchOne(db, sql: sql, arguments: [id])
         }
     }
 
+    // =========================================================
     // MARK: - รีวิว (โดจิใช้)
+    // =========================================================
 
-    /// รีวิวทั้งหมดของเกม ใหม่สุดก่อน
+    // รีวิวทั้งหมดของเกม + ชื่อคนเขียน (ใหม่สุดอยู่บน)
     func fetchReviews(gameId: Int64) throws -> [ReviewWithAuthor] {
-        try dbQueue.read { db in
-            try ReviewWithAuthor.fetchAll(db, sql: """
-                SELECT r.*, u.username
-                FROM reviews r
-                JOIN users u ON u.user_id = r.user_id
-                WHERE r.game_id = ?
-                ORDER BY r.created_at DESC, r.review_id DESC
-                """, arguments: [gameId])
+        let sql = """
+            SELECT r.*, u.username
+            FROM reviews r
+            JOIN users u ON u.user_id = r.user_id
+            WHERE r.game_id = ?
+            ORDER BY r.created_at DESC
+            """
+        return try dbQueue.read { db in
+            try ReviewWithAuthor.fetchAll(db, sql: sql, arguments: [gameId])
         }
     }
 
-    /// รีวิวของผู้ใช้คนนี้ในเกมนี้ (nil = ยังไม่เคยรีวิว) ใช้เติมฟอร์มตอนแก้รีวิว
+    // รีวิวของเราในเกมนี้ (nil = ยังไม่เคยรีวิว) ใช้เติมฟอร์มตอนแก้รีวิว
     func fetchMyReview(gameId: Int64, userId: Int64) throws -> Review? {
         try dbQueue.read { db in
-            try Review
-                .filter(Column("game_id") == gameId && Column("user_id") == userId)
-                .fetchOne(db)
+            try Review.fetchOne(db, sql: "SELECT * FROM reviews WHERE game_id = ? AND user_id = ?",
+                                arguments: [gameId, userId])
         }
     }
 
-    /// เขียนรีวิวใหม่ หรือแก้รีวิวเดิมของตัวเอง (1 คนรีวิว 1 เกมได้ครั้งเดียว)
-    @discardableResult
-    func saveReview(gameId: Int64, userId: Int64, rating: Int, comment: String?) throws -> Review {
-        guard (1...5).contains(rating) else { throw AppError.invalidRating }
-        let text = comment?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return try dbQueue.write { db in
-            if var review = try Review
-                .filter(Column("game_id") == gameId && Column("user_id") == userId)
-                .fetchOne(db) {
-                review.rating = rating
-                review.comment = text
-                try review.update(db)
-                return review
+    // เขียนรีวิว: ถ้าเคยรีวิวแล้วจะแก้ของเดิม ถ้ายังไม่เคยจะเพิ่มใหม่
+    func saveReview(gameId: Int64, userId: Int64, rating: Int, comment: String?) throws {
+        if rating < 1 || rating > 5 {
+            throw AppError.invalidRating
+        }
+        try dbQueue.write { db in
+            var review = try Review.fetchOne(db, sql: "SELECT * FROM reviews WHERE game_id = ? AND user_id = ?",
+                                             arguments: [gameId, userId])
+            if review != nil {
+                // เคยรีวิวแล้ว → แก้ไข
+                review!.rating = rating
+                review!.comment = comment
+                try review!.update(db)
+            } else {
+                // ยังไม่เคยรีวิว → เพิ่มใหม่
+                var newReview = Review(gameId: gameId, userId: userId,
+                                       rating: rating, comment: comment, createdAt: Date())
+                try newReview.insert(db)
             }
-            var review = Review(id: nil, gameId: gameId, userId: userId,
-                                rating: rating, comment: text, createdAt: Date())
-            try review.insert(db)
-            return review
         }
     }
 
-    // MARK: - Bookmark (โดจิใช้ปุ่ม, Chakawee ใช้หน้ารายการ)
+    // =========================================================
+    // MARK: - Bookmark
+    // =========================================================
 
+    // เกมนี้ถูกบันทึกไว้หรือยัง
     func isBookmarked(userId: Int64, gameId: Int64) throws -> Bool {
         try dbQueue.read { db in
-            try Bookmark
-                .filter(Column("user_id") == userId && Column("game_id") == gameId)
-                .fetchCount(db) > 0
+            let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND game_id = ?",
+                                         arguments: [userId, gameId]) ?? 0
+            return count > 0
         }
     }
 
-    /// กดครั้งแรก = บันทึก, กดอีกครั้ง = เอาออก
-    /// - Returns: true ถ้าตอนนี้บันทึกอยู่
-    @discardableResult
+    // กดครั้งแรก = บันทึก, กดอีกครั้ง = ยกเลิก
+    // คืนค่า true ถ้าตอนนี้บันทึกอยู่
     func toggleBookmark(userId: Int64, gameId: Int64) throws -> Bool {
-        try dbQueue.write { db in
-            let existing = Bookmark.filter(Column("user_id") == userId && Column("game_id") == gameId)
-            if try existing.fetchCount(db) > 0 {
-                try existing.deleteAll(db)
-                return false
+        if try isBookmarked(userId: userId, gameId: gameId) {
+            try dbQueue.write { db in
+                try db.execute(sql: "DELETE FROM bookmarks WHERE user_id = ? AND game_id = ?",
+                               arguments: [userId, gameId])
             }
-            var bookmark = Bookmark(id: nil, userId: userId, gameId: gameId, createdAt: Date())
-            try bookmark.insert(db)
+            return false
+        } else {
+            try dbQueue.write { db in
+                var bookmark = Bookmark(userId: userId, gameId: gameId, createdAt: Date())
+                try bookmark.insert(db)
+            }
             return true
         }
     }
 
-    /// หน้า Bookmarks: เกมที่ผู้ใช้บันทึกไว้ บันทึกล่าสุดก่อน
+    // หน้า Bookmarks: เกมที่ผู้ใช้บันทึกไว้ (บันทึกล่าสุดอยู่บน)
     func fetchBookmarkedGames(userId: Int64) throws -> [GameSummary] {
-        try dbQueue.read { db in
-            try GameSummary.fetchAll(db, sql: """
-                SELECT g.*,
-                       u.username         AS developer_name,
-                       AVG(r.rating)      AS avg_rating,
-                       COUNT(r.review_id) AS review_count
-                FROM bookmarks b
-                JOIN games g ON g.game_id = b.game_id
-                JOIN users u ON u.user_id = g.user_id
-                LEFT JOIN reviews r ON r.game_id = g.game_id
-                WHERE b.user_id = ?
-                GROUP BY g.game_id
-                ORDER BY MAX(b.created_at) DESC
-                """, arguments: [userId])
-        }
-    }
-
-    // MARK: - ผู้ใช้ (Chakawee ใช้)
-
-    /// เข้าสู่ระบบด้วย username หรือ email
-    /// - Returns: nil ถ้าชื่อหรือรหัสผ่านไม่ถูก
-    func login(usernameOrEmail: String, password: String) throws -> User? {
-        let name = usernameOrEmail.trimmingCharacters(in: .whitespaces)
-        let hash = Self.hashPassword(password)
+        let sql = gameSummarySQL + """
+             JOIN bookmarks b ON b.game_id = g.game_id
+             WHERE b.user_id = ?
+             GROUP BY g.game_id
+             ORDER BY b.created_at DESC
+            """
         return try dbQueue.read { db in
-            try User
-                .filter(Column("username") == name || Column("email") == name.lowercased())
-                .filter(Column("password") == hash)
-                .fetchOne(db)
+            try GameSummary.fetchAll(db, sql: sql, arguments: [userId])
         }
     }
 
-    /// สมัครสมาชิก
-    func register(username: String, email: String, password: String, role: UserRole) throws -> User {
-        let name = username.trimmingCharacters(in: .whitespaces)
-        let mail = email.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !name.isEmpty else { throw AppError.emptyField("ชื่อผู้ใช้") }
-        guard !mail.isEmpty else { throw AppError.emptyField("อีเมล") }
-        guard !password.isEmpty else { throw AppError.emptyField("รหัสผ่าน") }
+    // =========================================================
+    // MARK: - ผู้ใช้ (Chakawee ใช้)
+    // =========================================================
+
+    // Login ด้วย username หรือ email (nil = ชื่อหรือรหัสผ่านผิด)
+    func login(usernameOrEmail: String, password: String) throws -> User? {
+        let name = usernameOrEmail.lowercased()
+        let hash = DatabaseManager.hashPassword(password)
+        return try dbQueue.read { db in
+            try User.fetchOne(db, sql: """
+                SELECT * FROM users
+                WHERE (LOWER(username) = ? OR email = ?) AND password = ?
+                """, arguments: [name, name, hash])
+        }
+    }
+
+    // สมัครสมาชิก (role = "player" หรือ "developer")
+    func register(username: String, email: String, password: String, role: String) throws -> User {
+        if username.isEmpty || email.isEmpty || password.isEmpty {
+            throw AppError.emptyField
+        }
+        let mail = email.lowercased()
+        let hash = DatabaseManager.hashPassword(password)
 
         return try dbQueue.write { db in
-            if try User.filter(Column("username") == name).fetchCount(db) > 0 {
-                throw AppError.usernameTaken
-            }
-            if try User.filter(Column("email") == mail).fetchCount(db) > 0 {
-                throw AppError.emailTaken
-            }
-            var user = User(id: nil, username: name, email: mail,
-                            password: Self.hashPassword(password), role: role,
-                            createdAt: Date())
+            // เช็กชื่อซ้ำ
+            let sameName = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM users WHERE LOWER(username) = ?",
+                                            arguments: [username.lowercased()]) ?? 0
+            if sameName > 0 { throw AppError.usernameTaken }
+
+            // เช็กอีเมลซ้ำ
+            let sameEmail = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM users WHERE email = ?",
+                                             arguments: [mail]) ?? 0
+            if sameEmail > 0 { throw AppError.emailTaken }
+
+            var user = User(username: username, email: mail,
+                            password: hash,
+                            role: role, createdAt: Date())
             try user.insert(db)
             return user
         }
     }
 
+    // ดึงข้อมูลผู้ใช้จาก id
     func fetchUser(id: Int64) throws -> User? {
-        try dbQueue.read { db in try User.fetchOne(db, key: id) }
-    }
-
-    // MARK: - เกมของผู้พัฒนา (Chakawee ใช้)
-
-    /// My Games: เกมที่ developer คนนี้โพสต์
-    func fetchGames(developerId: Int64) throws -> [GameSummary] {
         try dbQueue.read { db in
-            try GameSummary.fetchAll(db, sql: """
-                \(Self.summarySelect)
-                WHERE g.user_id = ?
-                GROUP BY g.game_id
-                ORDER BY g.created_at DESC, g.game_id DESC
-                """, arguments: [developerId])
+            try User.fetchOne(db, key: id)
         }
     }
 
-    /// Create Game Form
-    @discardableResult
-    func createGame(developerId: Int64, title: String, genre: Genre,
-                    coverURL: String?, itchURL: String) throws -> Game {
-        let name = title.trimmingCharacters(in: .whitespaces)
-        let link = itchURL.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { throw AppError.emptyField("ชื่อเกม") }
-        guard !link.isEmpty else { throw AppError.emptyField("ลิงก์ itch.io") }
-        let cover = coverURL?.trimmingCharacters(in: .whitespaces)
+    // =========================================================
+    // MARK: - เกมของ Developer (Chakawee ใช้)
+    // =========================================================
 
+    // My Games: เกมที่ developer คนนี้โพสต์
+    func fetchGames(developerId: Int64) throws -> [GameSummary] {
+        let sql = gameSummarySQL + """
+             WHERE g.user_id = ?
+             GROUP BY g.game_id
+             ORDER BY g.created_at DESC
+            """
+        return try dbQueue.read { db in
+            try GameSummary.fetchAll(db, sql: sql, arguments: [developerId])
+        }
+    }
+
+    // Create Game Form
+    func createGame(developerId: Int64, title: String, genre: String,
+                    coverURL: String?, itchURL: String) throws -> Game {
+        if title.isEmpty || itchURL.isEmpty {
+            throw AppError.emptyField
+        }
         return try dbQueue.write { db in
-            var game = Game(id: nil, userId: developerId, title: name, genre: genre,
-                            coverURL: (cover?.isEmpty ?? true) ? nil : cover,
-                            itchURL: link, createdAt: Date())
+            var game = Game(userId: developerId, title: title, genre: genre,
+                            coverURL: coverURL, itchURL: itchURL, createdAt: Date())
             try game.insert(db)
             return game
         }
     }
 
-    /// Delete Game (รีวิวและบุ๊กมาร์กของเกมนี้จะถูกลบตามอัตโนมัติ)
+    // Delete Game (รีวิวและบุ๊กมาร์กของเกมนี้จะถูกลบตามไปเอง เพราะตั้ง ON DELETE CASCADE ไว้)
     func deleteGame(id: Int64) throws {
-        _ = try dbQueue.write { db in
-            try Game.deleteOne(db, key: id)
+        try dbQueue.write { db in
+            _ = try Game.deleteOne(db, key: id)
         }
     }
 }

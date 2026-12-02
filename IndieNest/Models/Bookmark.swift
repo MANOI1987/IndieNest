@@ -8,8 +8,10 @@
 import Foundation
 import GRDB
 
-nonisolated struct Bookmark: Codable, Identifiable, Hashable, Sendable {
-    var id: Int64?          // bookmarks.bookmark_id
+nonisolated struct Bookmark: Codable, Identifiable, FetchableRecord, MutablePersistableRecord {
+    static let databaseTableName = "bookmarks"
+
+    var id: Int64?          // bookmark_id
     var userId: Int64
     var gameId: Int64
     var createdAt: Date?
@@ -20,10 +22,6 @@ nonisolated struct Bookmark: Codable, Identifiable, Hashable, Sendable {
         case gameId = "game_id"
         case createdAt = "created_at"
     }
-}
-
-nonisolated extension Bookmark: FetchableRecord, MutablePersistableRecord {
-    static let databaseTableName = "bookmarks"
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID

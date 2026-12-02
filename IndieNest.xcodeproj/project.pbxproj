@@ -202,7 +202,7 @@
 			mainGroup = C0D0255B30BF26ED00CE1DDF;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+				C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C0D0256530BF26ED00CE1DDF /* Products */;
@@ -579,8 +579,9 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+		C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/groue/GRDB.swift";
 			requirement = {
@@ -593,7 +594,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		C0D0259130BF26F000CE1DDF /* GRDB */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			package = C0D0259230BF26F000CE1DDF /* XCRemoteSwiftPackageReference "GRDB" */;
 			productName = GRDB;
 		};
 /* End XCSwiftPackageProductDependency section */

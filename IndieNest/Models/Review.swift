@@ -9,8 +9,10 @@
 import Foundation
 import GRDB
 
-nonisolated struct Review: Codable, Identifiable, Hashable, Sendable {
-    var id: Int64?          // reviews.review_id
+nonisolated struct Review: Codable, Identifiable, FetchableRecord, MutablePersistableRecord {
+    static let databaseTableName = "reviews"
+
+    var id: Int64?          // review_id
     var gameId: Int64
     var userId: Int64
     var rating: Int         // ดาว 1-5
@@ -21,28 +23,31 @@ nonisolated struct Review: Codable, Identifiable, Hashable, Sendable {
         case id = "review_id"
         case gameId = "game_id"
         case userId = "user_id"
-        case rating, comment
+        case rating
+        case comment
         case createdAt = "created_at"
     }
-}
-
-nonisolated extension Review: FetchableRecord, MutablePersistableRecord {
-    static let databaseTableName = "reviews"
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
     }
 }
 
-/// รีวิว + ชื่อคนเขียน (ใช้แสดงในหน้า Game Details)
-nonisolated struct ReviewWithAuthor: Identifiable, Hashable, Sendable, FetchableRecord {
-    var review: Review
+// รีวิว + ชื่อคนเขียน สำหรับแสดงในหน้า Game Details
+nonisolated struct ReviewWithAuthor: Codable, Identifiable, FetchableRecord {
+    var id: Int64
+    var userId: Int64
     var username: String
+    var rating: Int
+    var comment: String?
+    var createdAt: Date
 
-    var id: Int64 { review.id ?? 0 }
-
-    init(row: Row) throws {
-        review = try Review(row: row)
-        username = row["username"]
+    enum CodingKeys: String, CodingKey {
+        case id = "review_id"
+        case userId = "user_id"
+        case username
+        case rating
+        case comment
+        case createdAt = "created_at"
     }
 }
