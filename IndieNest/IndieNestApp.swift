@@ -23,22 +23,31 @@ struct IndieNestApp: App {
     var body: some Scene {
         // WindowGroup = หน้าต่างหลักของแอป
         WindowGroup {
-            // เลือกหน้าที่จะโชว์ตามสถานะการล็อกอิน
-            // (auth เป็น @Observable → พอล็อกอิน/ออกจากระบบ ตรงนี้จะสลับหน้าเองทันที)
-            if auth.isLoggedIn {
-                // ล็อกอินแล้ว → หน้าหลัก (โดจิจะเปลี่ยน ContentView เป็น MainTabView)
-                ContentView()
-                    // วางแถบไว้ด้านบนของหน้าจอ
-                    .safeAreaInset(edge: .top) {
-                        LoggedInBar()   // แถบชั่วคราว ไว้ทดสอบ Logout จนกว่าหน้า Profile (#3) จะเสร็จ
-                    }
-            } else {
-                // ยังไม่ล็อกอิน → หน้า Login
-                LoginView()
-            }
+            RootView()      // หน้าแรกของแอป (อยู่ด้านล่างไฟล์นี้)
         }
         // ส่ง auth ให้ทุกหน้าจอในแอปใช้ได้ (หน้าไหนก็เรียก @Environment(AuthManager.self) ได้)
         .environment(auth)
+    }
+}
+
+// RootView = หน้าแรกสุดของแอป เลือกว่าจะโชว์หน้าไหนตามสถานะการล็อกอิน
+// (แยกออกมาเป็น View เพื่อให้ดูตัวอย่างใน Canvas ด้านขวาได้)
+struct RootView: View {
+    @Environment(AuthManager.self) private var auth
+
+    var body: some View {
+        // auth เป็น @Observable → พอล็อกอิน/ออกจากระบบ ตรงนี้จะสลับหน้าเองทันที
+        if auth.isLoggedIn {
+            // ล็อกอินแล้ว → หน้าหลัก (โดจิจะเปลี่ยน ContentView เป็น MainTabView)
+            ContentView()
+                // วางแถบไว้ด้านบนของหน้าจอ
+                .safeAreaInset(edge: .top) {
+                    LoggedInBar()   // แถบชั่วคราว ไว้ทดสอบ Logout จนกว่าหน้า Profile (#3) จะเสร็จ
+                }
+        } else {
+            // ยังไม่ล็อกอิน → หน้า Login
+            LoginView()
+        }
     }
 }
 
@@ -63,4 +72,12 @@ struct LoggedInBar: View {
         .padding(.vertical, 8)      // เว้นบนล่าง
         .background(.bar)           // พื้นหลังแบบแถบเมนูของ iOS
     }
+}
+
+// ตัวอย่างใน Canvas ด้านขวา: เห็นแอปเหมือนเปิดจริง (ใช้ข้อมูลจาก test.db)
+// ใน Canvas กดปุ่ม ▶︎ ใต้จอ เพื่อลองพิมพ์ล็อกอินได้ (player1 / test1234)
+#Preview("แอป IndieNest") {
+    RootView()
+        // ใช้ที่เก็บค่าใหม่ทุกครั้ง → Preview เริ่มที่หน้า Login เสมอ
+        .environment(AuthManager(defaults: UserDefaults(suiteName: UUID().uuidString)!))
 }
