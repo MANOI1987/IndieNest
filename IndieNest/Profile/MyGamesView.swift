@@ -6,6 +6,7 @@
 //  หน้า "เกมของฉัน" (My Games) — เฉพาะ Developer (Issue #3)
 //    - ดูรายการเกมที่ตัวเองโพสต์
 //    - กดปุ่ม + มุมขวาบน → เปิดฟอร์มโพสต์เกมใหม่ (CreateGameView)
+//    - กดปุ่มดินสอ → แก้ไขเกม (EditGameView)
 //    - ปัดแถวไปทางซ้าย → ลบเกม (ถามยืนยันก่อน)
 //
 
@@ -17,6 +18,7 @@ struct MyGamesView: View {
     @State private var games: [GameSummary] = []      // เกมของ developer คนนี้
     @State private var showCreateForm = false         // true = เปิดฟอร์มโพสต์เกม
     @State private var gameToDelete: GameSummary?     // เกมที่กำลังจะลบ (nil = ไม่ได้ลบอะไร)
+    @State private var gameToEdit: GameSummary?       // ไม่ nil = เปิดฟอร์มแก้ไขเกม
     @State private var errorMessage = ""
 
     var body: some View {
@@ -33,9 +35,22 @@ struct MyGamesView: View {
 
             // ---------- รายการเกม ----------
             ForEach(games) { game in
-                GameCardView(game: game, showsDeveloper: false)   // หน้านี้เป็นเกมของเราเอง ไม่ต้องโชว์ชื่อคนทำ
-                    // กดการ์ด → หน้ารายละเอียดเกม (ลิงก์ซ่อนไว้ด้านหลัง จะได้ไม่มีลูกศร > ในแถว)
-                    .background(NavigationLink("", destination: GameDetailView(gameId: game.id)).opacity(0))
+                HStack(spacing: 8) {
+                    GameCardView(game: game, showsDeveloper: false)   // หน้านี้เป็นเกมของเราเอง ไม่ต้องโชว์ชื่อคนทำ
+                        // กดการ์ด → หน้ารายละเอียดเกม (ลิงก์ซ่อนไว้ด้านหลัง จะได้ไม่มีลูกศร > ในแถว)
+                        .background(NavigationLink("", destination: GameDetailView(gameId: game.id)).opacity(0))
+
+                    // ปุ่มแก้ไข (.borderless = กดปุ่มแล้วไม่ไปเปิดหน้ารายละเอียด)
+                    Button {
+                        gameToEdit = game
+                    } label: {
+                        Image(systemName: "pencil.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(AppTheme.primary)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("แก้ไข \(game.title)")
+                }
                     .listRowSeparator(.hidden)          // ไม่ต้องมีเส้นคั่น เพราะการ์ดมีกรอบอยู่แล้ว
                     // ปัดซ้ายแล้วมีปุ่ม "ลบ"
                     .swipeActions {
@@ -65,6 +80,9 @@ struct MyGamesView: View {
         .sheet(isPresented: $showCreateForm) {
             // onSaved = สิ่งที่ทำหลังบันทึกเกมเสร็จ → โหลดรายการใหม่
             CreateGameView(onSaved: loadGames)
+        }
+        .sheet(item: $gameToEdit) { game in
+            EditGameView(game: game, onSaved: loadGames)
         }
         // ถามยืนยันก่อนลบ
         .confirmationDialog("ลบเกม \"\(gameToDelete?.title ?? "")\" ใช่ไหม?",

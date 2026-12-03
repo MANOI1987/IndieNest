@@ -40,4 +40,31 @@ struct PermissionTests {
         try db.deleteGame(id: 1, ownerId: 7)
         #expect(try db.fetchGame(id: 1) == nil)
     }
+
+    // เทส: dev1 แก้ไขเกมของตัวเองได้
+    @Test func ownerCanUpdateGame() throws {
+        let db = try makeDatabase()
+        try db.updateGame(id: 1, ownerId: 7, title: "New Title", genre: "Puzzle",
+                          coverURL: nil, itchURL: "https://x.itch.io/new", trailerURL: nil)
+        let game = try #require(try db.fetchGame(id: 1))
+        #expect(game.title == "New Title")
+        #expect(game.genre == "Puzzle")
+        #expect(game.itchURL == "https://x.itch.io/new")
+        #expect(game.coverURL == nil)
+        #expect(game.trailerURL == nil)
+        #expect(game.userId == 7)
+    }
+
+    // เทส: dev2 และ Player (player1) แก้ไขเกมของ dev1 ไม่ได้
+    @Test func nonOwnerCannotUpdateGame() throws {
+        let db = try makeDatabase()
+        let originalTitle = try #require(try db.fetchGame(id: 1)).title
+        for intruder: Int64 in [8, 1] {
+            #expect(throws: AppError.self) {
+                try db.updateGame(id: 1, ownerId: intruder, title: "Hack", genre: "Other",
+                                  coverURL: nil, itchURL: "https://x.itch.io/hack", trailerURL: nil)
+            }
+        }
+        #expect(try db.fetchGame(id: 1)?.title == originalTitle)
+    }
 }

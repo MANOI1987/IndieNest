@@ -19,6 +19,7 @@ struct GameDetailView: View {
     @State private var game: GameSummary?
     @State private var isBookmarked = false
     @State private var errorMessage = ""
+    @State private var showEditForm = false          // true = เปิดฟอร์มแก้ไขเกม
     @State private var safariPage: SafariPage?       // ไม่ nil = กำลังเปิด Safari sheet ในแอป
 
     var body: some View {
@@ -92,18 +93,43 @@ struct GameDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         // MARK: - ปุ่ม Bookmark มุมขวาบน (เฉพาะคนที่ล็อกอิน)
         .toolbar {
-            if auth.currentUser != nil {
-                Button(action: toggleBookmark) {
-                    Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
-                        .foregroundStyle(AppTheme.coral)
+            // ปุ่มแก้ไข: เฉพาะ Developer ที่เป็นเจ้าของเกมนี้
+            if canEdit {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showEditForm = true
+                    } label: {
+                        Image(systemName: "pencil")
+                            .foregroundStyle(AppTheme.primary)
+                    }
+                    .accessibilityLabel("แก้ไขเกมนี้")
                 }
-                .accessibilityLabel(isBookmarked ? "เอาออกจากที่บันทึกไว้" : "บันทึกเกมนี้")
+            }
+            if auth.currentUser != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: toggleBookmark) {
+                        Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
+                            .foregroundStyle(AppTheme.coral)
+                    }
+                    .accessibilityLabel(isBookmarked ? "เอาออกจากที่บันทึกไว้" : "บันทึกเกมนี้")
+                }
+            }
+        }
+        .sheet(isPresented: $showEditForm) {
+            if let game {
+                EditGameView(game: game, onSaved: loadGame)
             }
         }
         .sheet(item: $safariPage) { page in
             SafariView(url: page.url).ignoresSafeArea()
         }
         .onAppear(perform: loadGame)
+    }
+
+    // คนที่ล็อกอินเป็น Developer และเป็นเจ้าของเกมนี้หรือไม่
+    var canEdit: Bool {
+        guard let user = auth.currentUser, let game else { return false }
+        return user.role == "developer" && user.id == game.userId
     }
 
     // จำนวนดาวเต็มดวงที่วาด (ปัดลง เช่น 4.5 → 4 ดวง ส่วนตัวเลขข้างๆ ยังโชว์ 4.5)
@@ -122,6 +148,7 @@ struct GameDetailView: View {
 
             if let videoID = YouTubeLink.videoID(from: url.absoluteString) {
                 YouTubePlayerView(videoID: videoID)
+                    .id(videoID)            // แก้ลิงก์ trailer แล้ว → สร้างตัวเล่นใหม่
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .frame(maxWidth: .infinity)
                     .background(Color.black)
