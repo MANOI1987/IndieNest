@@ -12,16 +12,36 @@ import Foundation
 import GRDB
 
 // ======================================================================
+// 0) GameGenre: หมวดหมู่มาตรฐานของ itch.io (เรียงตามนี้ในตัวเลือกบนหน้าจอ)
+// ======================================================================
+nonisolated enum GameGenre: String, CaseIterable, Codable {
+    case action = "Action"
+    case adventure = "Adventure"
+    case cardGame = "Card Game"
+    case educational = "Educational"
+    case fighting = "Fighting"
+    case interactiveFiction = "Interactive Fiction"
+    case platformer = "Platformer"
+    case puzzle = "Puzzle"
+    case racing = "Racing"
+    case rhythm = "Rhythm"
+    case rolePlaying = "Role Playing"
+    case shooter = "Shooter"
+    case simulation = "Simulation"
+    case sports = "Sports"
+    case strategy = "Strategy"
+    case survival = "Survival"
+    case visualNovel = "Visual Novel"
+    case other = "Other"
+}
+
+// ======================================================================
 // 1) Game: ข้อมูลเกม 1 เกม (ตรงกับตาราง games)
 // ======================================================================
 nonisolated struct Game: Codable, Identifiable, FetchableRecord, MutablePersistableRecord {
 
     // ข้อมูลนี้อยู่ในตาราง games
     static let databaseTableName = "games"
-
-    // รายชื่อประเภทเกมที่เลือกได้ (ต้องตรงกับที่ตั้งไว้ใน schema.sql)
-    // static = เรียกใช้ได้เลยด้วย Game.genres ไม่ต้องสร้างเกมก่อน
-    static let genres = ["Horror", "Puzzle", "Adventure", "Action", "Other"]
 
     // ---------- ข้อมูลแต่ละช่อง ----------
     var id: Int64?          // เลขประจำเกม (game_id)

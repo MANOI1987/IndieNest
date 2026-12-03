@@ -31,12 +31,20 @@ enum AppTheme {
 
     static func genreTagColors(for genre: String) -> (background: Color, foreground: Color) {
         let base: Color
-        switch genre {
-        case "Horror":    base = Color(hex: 0xE86399)   // ชมพู
-        case "Puzzle":    base = Color(hex: 0x4EA8DE)   // ฟ้า
-        case "Adventure": base = Color(hex: 0x3FA36C)   // เขียว
-        case "Action":    base = Color(hex: 0xE5A93B)   // เหลือง
-        default:          base = primary
+        let pink = Color(hex: 0xE86399)     // ชมพู
+        let blue = Color(hex: 0x4EA8DE)     // ฟ้า
+        let green = Color(hex: 0x3FA36C)    // เขียว
+        let yellow = Color(hex: 0xE5A93B)   // เหลือง
+
+        // "Other" และค่าที่ไม่รู้จัก ใช้สีหลัก (ม่วง)
+        switch GameGenre(rawValue: genre) {
+        case .action, .fighting, .racing, .sports:                    base = yellow
+        case .adventure, .simulation, .strategy, .survival:           base = green
+        case .puzzle, .educational, .platformer, .cardGame:           base = blue
+        case .interactiveFiction, .rhythm, .rolePlaying, .visualNovel: base = pink
+        case .shooter:                                                base = coral
+        case .other:                                                  base = primary
+        case nil:   base = genre == "Horror" ? pink : primary   // Horror = ข้อมูลเดิมในฐานข้อมูล
         }
         return (base.opacity(0.14), base)
     }

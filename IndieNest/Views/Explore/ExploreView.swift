@@ -43,7 +43,7 @@ struct ExploreView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 chip(title: "All", isSelected: selectedGenre == nil) { selectedGenre = nil }
-                ForEach(Game.genres, id: \.self) { genre in
+                ForEach(GameGenre.allCases.map(\.rawValue), id: \.self) { genre in
                     chip(title: genre, isSelected: selectedGenre == genre) { selectedGenre = genre }
                 }
             }

@@ -19,7 +19,7 @@ struct CreateGameView: View {
 
     // ค่าที่ผู้ใช้กรอก
     @State private var title = ""
-    @State private var genre = "Horror"             // ประเภทเริ่มต้น
+    @State private var genre = GameGenre.action.rawValue   // ประเภทเริ่มต้น
     @State private var coverURL = ""
     @State private var itchURL = ""
     @State private var trailerURL = ""              // ลิงก์ตัวอย่างเกม YouTube (ไม่ใส่ก็ได้)
@@ -32,10 +32,10 @@ struct CreateGameView: View {
                 Section("ข้อมูลเกม") {
                     TextField("ชื่อเกม", text: $title)
 
-                    // เลือกประเภทเกมจากรายการใน Game.genres
+                    // เลือกประเภทเกมจากรายการใน GameGenre
                     Picker("ประเภท", selection: $genre) {
-                        ForEach(Game.genres, id: \.self) { name in
-                            Text(name).tag(name)
+                        ForEach(GameGenre.allCases, id: \.self) { item in
+                            Text(item.rawValue).tag(item.rawValue)
                         }
                     }
                 }
