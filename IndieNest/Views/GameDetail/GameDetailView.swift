@@ -13,13 +13,13 @@ import SwiftUI
 struct GameDetailView: View {
 
     @Environment(AuthManager.self) private var auth
-    @Environment(\.openURL) private var openURL       // ใช้เปิดลิงก์ YouTube / เว็บ
 
     let gameId: Int64
 
     @State private var game: GameSummary?
     @State private var isBookmarked = false
     @State private var errorMessage = ""
+    @State private var safariPage: SafariPage?       // ไม่ nil = กำลังเปิด Safari sheet ในแอป
 
     var body: some View {
         ScrollView {
@@ -72,9 +72,8 @@ struct GameDetailView: View {
                     }
 
                     // MARK: - ตัวอย่างเกม (โชว์เฉพาะเกมที่มีลิงก์ trailer)
-                    if let trailer = game.trailerURL?.trimmingCharacters(in: .whitespaces),
-                       !trailer.isEmpty, let trailerLink = URL(string: trailer) {
-                        trailerSection(link: trailer, url: trailerLink)
+                    if let trailer = game.trailerURL, let trailerLink = YouTubeLink.webURL(from: trailer) {
+                        trailerSection(url: trailerLink)
                     }
 
                     Divider()
@@ -101,6 +100,9 @@ struct GameDetailView: View {
                 .accessibilityLabel(isBookmarked ? "เอาออกจากที่บันทึกไว้" : "บันทึกเกมนี้")
             }
         }
+        .sheet(item: $safariPage) { page in
+            SafariView(url: page.url).ignoresSafeArea()
+        }
         .onAppear(perform: loadGame)
     }
 
@@ -109,49 +111,47 @@ struct GameDetailView: View {
         Int((game.averageRating ?? 0).rounded(.down))
     }
 
-    // ลิงก์ itch.io ที่เปิดได้จริงเท่านั้น (ต้องขึ้นต้น http/https) → ไม่ผ่าน = ไม่โชว์ปุ่ม
-    // ส่วนตัวอย่างเกม: ลิงก์ YouTube → การ์ดรูปปกวิดีโอ 16:9 + ปุ่ม Play
-    //                 ลิงก์อื่น   → ปุ่ม Watch Trailer ธรรมดา
+    // ส่วนตัวอย่างเกม: ลิงก์ YouTube → เล่นในหน้านี้ได้เลย (16:9) + ปุ่มเปิดเต็มจอ
+    //                 ลิงก์อื่น   → การ์ดปุ่มเปิด Safari ในแอป
     @ViewBuilder
-    func trailerSection(link: String, url: URL) -> some View {
+    func trailerSection(url: URL) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("ตัวอย่างเกม")
                 .font(.title3)
                 .bold()
 
-            if let thumbnail = YouTubeLink.thumbnailURL(for: link) {
-                Button { openURL(url) } label: {
-                    AsyncImage(url: thumbnail) { phase in
-                        if let image = phase.image {
-                            image.resizable().scaledToFill()
-                        } else {
-                            AppTheme.primary.opacity(0.2)
-                        }
-                    }
+            if let videoID = YouTubeLink.videoID(from: url.absoluteString) {
+                YouTubePlayerView(videoID: videoID)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .frame(maxWidth: .infinity)
-                    .clipped()
-                    .overlay {
-                        Image(systemName: "play.circle.fill")
-                            .font(.system(size: 56))
-                            .foregroundStyle(.white, AppTheme.coral)
-                            .shadow(radius: 4)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                    .background(Color.black)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                // เผื่อเจ้าของคลิปไม่ให้ embed
+                Button {
+                    safariPage = SafariPage(url: YouTubeLink.watchURL(videoID: videoID) ?? url)
+                } label: {
+                    Label("เปิดแบบเต็มจอในแอป", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .font(.footnote)
+                }
+                .tint(AppTheme.primary)
+            } else {
+                Button {
+                    safariPage = SafariPage(url: url)
+                } label: {
+                    Label("ดู Trailer ในแอป", systemImage: "play.rectangle.fill")
+                        .bold()
+                        .foregroundStyle(AppTheme.primary)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .appCard()
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("เล่นตัวอย่างเกมบน YouTube")
-            } else {
-                Button { openURL(url) } label: {
-                    Label("Watch Trailer", systemImage: "play.rectangle")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(AppTheme.primary)
             }
         }
     }
 
+    // ลิงก์ itch.io ที่เปิดได้จริงเท่านั้น (ต้องขึ้นต้น http/https) → ไม่ผ่าน = ไม่โชว์ปุ่ม
     func itchLink(of game: GameSummary) -> URL? {
         guard let url = URL(string: game.itchURL.trimmingCharacters(in: .whitespaces)),
               let scheme = url.scheme?.lowercased(),

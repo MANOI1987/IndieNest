@@ -104,7 +104,7 @@ struct CreateGameView: View {
             cover = await ItchCoverFetcher.fetchCoverURL(from: itchURL) ?? ""
         }
 
-        let trimmedTrailer = trailerURL.trimmingCharacters(in: .whitespaces)
+        let trimmedTrailer = trailerURL.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // 3) บันทึกลงฐานข้อมูล
         do {

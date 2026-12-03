@@ -30,12 +30,15 @@ struct TrailerTests {
         #expect(try db.fetchGame(id: 1)?.trailerURL == nil)
     }
 
-    // เทส: ดึง Video ID ได้ทั้ง 3 รูปแบบ และลิงก์ที่ไม่ใช่ YouTube = nil
+    // เทส: ดึง Video ID ได้ทั้ง 4 รูปแบบ และลิงก์ที่ไม่ใช่ YouTube = nil
     @Test func youTubeVideoID() {
         #expect(YouTubeLink.videoID(from: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5") == "dQw4w9WgXcQ")
         #expect(YouTubeLink.videoID(from: "https://youtu.be/dQw4w9WgXcQ") == "dQw4w9WgXcQ")
         #expect(YouTubeLink.videoID(from: "https://youtube.com/shorts/abc_123-XY") == "abc_123-XY")
+        #expect(YouTubeLink.videoID(from: "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0") == "dQw4w9WgXcQ")
         #expect(YouTubeLink.videoID(from: "https://vimeo.com/12345") == nil)
+        #expect(YouTubeLink.webURL(from: "youtu.be/dQw4w9WgXcQ")?.absoluteString == "https://youtu.be/dQw4w9WgXcQ")
+        #expect(YouTubeLink.webURL(from: "javascript:alert(1)") == nil)
         #expect(YouTubeLink.thumbnailURL(for: "https://youtu.be/dQw4w9WgXcQ")?.absoluteString
                 == "https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
     }
