@@ -4,7 +4,7 @@
 //
 //  ไฟล์นี้คืออะไร:
 //  ฟอร์ม "โพสต์เกมใหม่" (Create Game Form) — เฉพาะ Developer (Issue #3)
-//  กรอก: ชื่อเกม, ประเภท, ลิงก์รูปปก (ไม่บังคับ), ลิงก์ itch.io
+//  กรอก: ชื่อเกม, ประเภท, ลิงก์ itch.io (รูปปกดึงจาก itch.io ให้อัตโนมัติ)
 //  กด "โพสต์เกม" → บันทึกลงตาราง games → ปิดฟอร์ม → เกมขึ้นใน My Games และ Home Feed
 //
 
@@ -23,6 +23,7 @@ struct CreateGameView: View {
     @State private var coverURL = ""
     @State private var itchURL = ""
     @State private var errorMessage = ""
+    @State private var isSaving = false             // true = กำลังดึงรูปปก + บันทึก (กันกดซ้ำ)
 
     var body: some View {
         NavigationStack {
@@ -43,14 +44,14 @@ struct CreateGameView: View {
                         .keyboardType(.URL)                     // แป้นพิมพ์สำหรับพิมพ์ลิงก์
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    TextField("ลิงก์รูปปก (ไม่ใส่ก็ได้)", text: $coverURL)
+                    TextField("ลิงก์รูปปก (ไม่ต้องใส่ก็ได้)", text: $coverURL)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } header: {
                     Text("ลิงก์")
                 } footer: {
-                    Text("ลิงก์ itch.io ใช้ตอนผู้เล่นกด \"เปิดเกมใน itch.io\"")
+                    Text("ใส่แค่ลิงก์ itch.io ก็พอ ระบบจะดึงรูปปกจากหน้าเกมให้อัตโนมัติ (ใส่ลิงก์รูปเองเฉพาะตอนอยากใช้รูปอื่น)")
                 }
 
                 if !errorMessage.isEmpty {
@@ -68,32 +69,46 @@ struct CreateGameView: View {
                 }
                 // ปุ่มขวาบน: บันทึก
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("โพสต์เกม", action: save)
+                    if isSaving {
+                        ProgressView()          // กำลังดึงรูปปกจาก itch.io
+                    } else {
+                        Button("โพสต์เกม") {
+                            Task { await save() }   // save เป็น async เพราะต้องรอโหลดหน้า itch.io
+                        }
                         .bold()
+                    }
                 }
             }
         }
     }
 
     // กด "โพสต์เกม"
-    func save() {
+    func save() async {
         // 1) เช็กข้อมูลก่อน
         if let problem = CreateGameView.validate(title: title, itchURL: itchURL) {
             errorMessage = problem
             return
         }
         guard let userId = auth.currentUser?.id else { return }
+        isSaving = true
+        defer { isSaving = false }
 
-        // 2) บันทึกลงฐานข้อมูล
+        // 2) ไม่ได้ใส่ลิงก์รูปเอง → ไปดึงรูปปกจากหน้า itch.io (หาไม่เจอก็โพสต์ได้ จะโชว์ไอคอน 🎮)
+        var cover = coverURL.trimmingCharacters(in: .whitespaces)
+        if cover.isEmpty {
+            cover = await ItchCoverFetcher.fetchCoverURL(from: itchURL) ?? ""
+        }
+
+        // 3) บันทึกลงฐานข้อมูล
         do {
             _ = try DatabaseManager.shared.createGame(
                 developerId: userId,
                 title: title.trimmingCharacters(in: .whitespaces),      // ตัดช่องว่างหัว-ท้าย
                 genre: genre,
-                coverURL: coverURL.isEmpty ? nil : coverURL,            // ว่าง = ไม่มีรูปปก
+                coverURL: cover.isEmpty ? nil : cover,                  // ว่าง = ไม่มีรูปปก
                 itchURL: itchURL.trimmingCharacters(in: .whitespaces))
-            onSaved()       // 3) บอกหน้า My Games ให้โหลดใหม่
-            dismiss()       // 4) ปิดฟอร์ม
+            onSaved()       // 4) บอกหน้า My Games ให้โหลดใหม่
+            dismiss()       // 5) ปิดฟอร์ม
         } catch {
             errorMessage = error.localizedDescription
         }
