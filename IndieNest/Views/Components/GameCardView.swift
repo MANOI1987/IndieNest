@@ -43,7 +43,7 @@ struct GameCardView: View {
                 }
             }
             .frame(width: 105, height: 120)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
 
             // MARK: - ข้อมูลเกม
 
@@ -55,11 +55,15 @@ struct GameCardView: View {
                     .fontWeight(.bold)
                     .lineLimit(2)
 
-                // ประเภทเกม
+                // ประเภทเกม (ป้ายสีตามประเภท จาก AppTheme)
                 Text(game.genre)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .font(.caption)
+                    .bold()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(AppTheme.genreTagColors(for: game.genre).background)
+                    .foregroundStyle(AppTheme.genreTagColors(for: game.genre).foreground)
+                    .clipShape(Capsule())
 
                 // Developer
                 if showsDeveloper {
@@ -73,7 +77,7 @@ struct GameCardView: View {
                 HStack(spacing: 5) {
 
                     Image(systemName: "star.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(AppTheme.accent)
 
                     Text(game.ratingText)
                         .font(.subheadline)
@@ -88,9 +92,8 @@ struct GameCardView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .contentShape(RoundedRectangle(cornerRadius: 16))     // กดได้ทั้งการ์ด (ใช้กับ NavigationLink)
+        .appCard()                                                       // พื้นการ์ด + มุมมน 14 + เงา (AppTheme)
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))     // กดได้ทั้งการ์ด (ใช้กับ NavigationLink)
         // VoiceOver อ่านทั้งการ์ดเป็นประโยคเดียว
         .accessibilityElement(children: .combine)
     }

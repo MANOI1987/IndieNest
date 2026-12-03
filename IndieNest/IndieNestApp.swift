@@ -24,6 +24,7 @@ struct IndieNestApp: App {
         // WindowGroup = หน้าต่างหลักของแอป
         WindowGroup {
             RootView()      // หน้าแรกของแอป (อยู่ด้านล่างไฟล์นี้)
+                .tint(AppTheme.primary)     // สีธีมทั้งแอป: แท็บที่เลือก, ปุ่ม Back, ลิงก์, ปุ่มทั่วไป
         }
         // ส่ง auth ให้ทุกหน้าจอในแอปใช้ได้ (หน้าไหนก็เรียก @Environment(AuthManager.self) ได้)
         .environment(auth)

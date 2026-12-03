@@ -12,16 +12,36 @@ import Foundation
 import GRDB
 
 // ======================================================================
+// 0) GameGenre: หมวดหมู่มาตรฐานของ itch.io (เรียงตามนี้ในตัวเลือกบนหน้าจอ)
+// ======================================================================
+nonisolated enum GameGenre: String, CaseIterable, Codable {
+    case action = "Action"
+    case adventure = "Adventure"
+    case cardGame = "Card Game"
+    case educational = "Educational"
+    case fighting = "Fighting"
+    case interactiveFiction = "Interactive Fiction"
+    case platformer = "Platformer"
+    case puzzle = "Puzzle"
+    case racing = "Racing"
+    case rhythm = "Rhythm"
+    case rolePlaying = "Role Playing"
+    case shooter = "Shooter"
+    case simulation = "Simulation"
+    case sports = "Sports"
+    case strategy = "Strategy"
+    case survival = "Survival"
+    case visualNovel = "Visual Novel"
+    case other = "Other"
+}
+
+// ======================================================================
 // 1) Game: ข้อมูลเกม 1 เกม (ตรงกับตาราง games)
 // ======================================================================
 nonisolated struct Game: Codable, Identifiable, FetchableRecord, MutablePersistableRecord {
 
     // ข้อมูลนี้อยู่ในตาราง games
     static let databaseTableName = "games"
-
-    // รายชื่อประเภทเกมที่เลือกได้ (ต้องตรงกับที่ตั้งไว้ใน schema.sql)
-    // static = เรียกใช้ได้เลยด้วย Game.genres ไม่ต้องสร้างเกมก่อน
-    static let genres = ["Horror", "Puzzle", "Adventure", "Action", "Other"]
 
     // ---------- ข้อมูลแต่ละช่อง ----------
     var id: Int64?          // เลขประจำเกม (game_id)
@@ -31,6 +51,7 @@ nonisolated struct Game: Codable, Identifiable, FetchableRecord, MutablePersista
     var coverURL: String?   // ลิงก์รูปปก (? = ไม่ใส่ก็ได้)
     var itchURL: String     // ลิงก์ไปหน้าเกมบน itch.io
     var createdAt: Date?    // วันเวลาที่โพสต์ (ใช้เรียงเกมใหม่ล่าสุด)
+    var trailerURL: String? = nil   // ลิงก์ตัวอย่างเกม YouTube (ไม่ใส่ก็ได้)
 
     // จับคู่ชื่อตัวแปร Swift ↔ ชื่อคอลัมน์ในฐานข้อมูล
     enum CodingKeys: String, CodingKey {
@@ -41,6 +62,7 @@ nonisolated struct Game: Codable, Identifiable, FetchableRecord, MutablePersista
         case coverURL = "cover_url"
         case itchURL = "itch_url"
         case createdAt = "created_at"
+        case trailerURL = "trailer_url"
     }
 
     // บันทึกเกมใหม่เสร็จ → เอาเลข game_id ที่ฐานข้อมูลสร้างให้ ใส่กลับมา
@@ -67,6 +89,7 @@ nonisolated struct GameSummary: Codable, Identifiable, FetchableRecord {
     var developerName: String   // ชื่อ developer (ดึงมาจากตาราง users)
     var averageRating: Double?  // คะแนนเฉลี่ย เช่น 4.5 (nil = ยังไม่มีใครรีวิว)
     var reviewCount: Int        // จำนวนรีวิวทั้งหมด
+    var trailerURL: String? = nil   // ลิงก์ตัวอย่างเกม YouTube (nil = ไม่มี)
 
     // จับคู่ชื่อ: ฝั่งขวาคือชื่อคอลัมน์ที่ได้จาก SQL ใน DatabaseManager
     enum CodingKeys: String, CodingKey {
@@ -79,6 +102,7 @@ nonisolated struct GameSummary: Codable, Identifiable, FetchableRecord {
         case developerName = "developer_name"   // มาจาก  u.username AS developer_name
         case averageRating = "avg_rating"       // มาจาก  AVG(r.rating) AS avg_rating
         case reviewCount = "review_count"       // มาจาก  COUNT(r.review_id) AS review_count
+        case trailerURL = "trailer_url"
     }
 
     // คะแนนแบบข้อความ พร้อมเอาไปโชว์บนหน้าจอเลย

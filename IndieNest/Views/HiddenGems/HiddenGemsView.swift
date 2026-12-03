@@ -39,6 +39,7 @@ struct HiddenGemsView: View {
             }
             .padding()
         }
+        .background(AppTheme.surface)
         .navigationTitle("Hidden Gems")
         // กลับมาหน้านี้ทุกครั้ง → โหลดใหม่ (คะแนนอาจเปลี่ยนหลังมีคนรีวิว)
         .onAppear { games = (try? DatabaseManager.shared.fetchHiddenGems()) ?? [] }

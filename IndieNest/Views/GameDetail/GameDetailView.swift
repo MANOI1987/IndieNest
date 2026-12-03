@@ -19,6 +19,7 @@ struct GameDetailView: View {
     @State private var game: GameSummary?
     @State private var isBookmarked = false
     @State private var errorMessage = ""
+    @State private var safariPage: SafariPage?       // ไม่ nil = กำลังเปิด Safari sheet ในแอป
 
     var body: some View {
         ScrollView {
@@ -64,10 +65,15 @@ struct GameDetailView: View {
                                 .bold()
                                 .frame(maxWidth: .infinity)
                                 .padding()
-                                .background(Color.pink)
+                                .background(AppTheme.accent)        // ปุ่มเด่น (CTA)
                                 .foregroundStyle(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
+                    }
+
+                    // MARK: - ตัวอย่างเกม (โชว์เฉพาะเกมที่มีลิงก์ trailer)
+                    if let trailer = game.trailerURL, let trailerLink = YouTubeLink.webURL(from: trailer) {
+                        trailerSection(url: trailerLink)
                     }
 
                     Divider()
@@ -89,9 +95,13 @@ struct GameDetailView: View {
             if auth.currentUser != nil {
                 Button(action: toggleBookmark) {
                     Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
+                        .foregroundStyle(AppTheme.coral)
                 }
                 .accessibilityLabel(isBookmarked ? "เอาออกจากที่บันทึกไว้" : "บันทึกเกมนี้")
             }
+        }
+        .sheet(item: $safariPage) { page in
+            SafariView(url: page.url).ignoresSafeArea()
         }
         .onAppear(perform: loadGame)
     }
@@ -99,6 +109,46 @@ struct GameDetailView: View {
     // จำนวนดาวเต็มดวงที่วาด (ปัดลง เช่น 4.5 → 4 ดวง ส่วนตัวเลขข้างๆ ยังโชว์ 4.5)
     func fullStars(of game: GameSummary) -> Int {
         Int((game.averageRating ?? 0).rounded(.down))
+    }
+
+    // ส่วนตัวอย่างเกม: ลิงก์ YouTube → เล่นในหน้านี้ได้เลย (16:9) + ปุ่มเปิดเต็มจอ
+    //                 ลิงก์อื่น   → การ์ดปุ่มเปิด Safari ในแอป
+    @ViewBuilder
+    func trailerSection(url: URL) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("ตัวอย่างเกม")
+                .font(.title3)
+                .bold()
+
+            if let videoID = YouTubeLink.videoID(from: url.absoluteString) {
+                YouTubePlayerView(videoID: videoID)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.black)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                // เผื่อเจ้าของคลิปไม่ให้ embed
+                Button {
+                    safariPage = SafariPage(url: YouTubeLink.watchURL(videoID: videoID) ?? url)
+                } label: {
+                    Label("เปิดแบบเต็มจอในแอป", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .font(.footnote)
+                }
+                .tint(AppTheme.primary)
+            } else {
+                Button {
+                    safariPage = SafariPage(url: url)
+                } label: {
+                    Label("ดู Trailer ในแอป", systemImage: "play.rectangle.fill")
+                        .bold()
+                        .foregroundStyle(AppTheme.primary)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .appCard()
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     // ลิงก์ itch.io ที่เปิดได้จริงเท่านั้น (ต้องขึ้นต้น http/https) → ไม่ผ่าน = ไม่โชว์ปุ่ม

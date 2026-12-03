@@ -71,6 +71,7 @@ class DatabaseManager {
         do {
             let path = try DatabaseManager.copyDatabaseIfNeeded()  // หาที่อยู่ไฟล์ .db (คัดลอกถ้ายังไม่มี)
             dbQueue = try DatabaseQueue(path: path)                // เปิดฐานข้อมูลจากไฟล์นั้น
+            try DatabaseManager.migrate(dbQueue)                   // อัปเดตโครงสร้างตารางให้ทันสมัย
         } catch {
             // เปิดไม่ได้ = แอปทำงานต่อไม่ได้ → หยุดแอปพร้อมบอกสาเหตุ
             fatalError("เปิดฐานข้อมูลไม่ได้: \(error)")
@@ -80,6 +81,47 @@ class DatabaseManager {
     // เปิดฐานข้อมูลจากไฟล์ที่ระบุเอง (ใช้ในเทส จะได้ทดสอบกับไฟล์สำเนา ไม่แตะข้อมูลจริง)
     init(path: String) throws {
         dbQueue = try DatabaseQueue(path: path)
+        try DatabaseManager.migrate(dbQueue)
+    }
+
+    // Migration: เพิ่มคอลัมน์ใหม่ให้ฐานข้อมูลเดิมที่มีอยู่แล้วในเครื่อง โดยข้อมูลเดิมไม่หาย
+    // เช็กก่อนว่ามีคอลัมน์หรือยัง → รันกี่ครั้งก็ปลอดภัย (เปิดแอปครั้งต่อไปจะไม่เพิ่มซ้ำ)
+    static func migrate(_ dbQueue: DatabaseQueue) throws {
+        try dbQueue.write { db in
+            let columns = try db.columns(in: "games").map { $0.name }
+            if !columns.contains("trailer_url") {
+                try db.execute(sql: "ALTER TABLE games ADD COLUMN trailer_url TEXT")   // ลิงก์ตัวอย่างเกม (ว่างได้)
+            }
+        }
+        try removeGenreCheck(dbQueue)
+    }
+
+    // ฐานข้อมูลเดิมมี CHECK ที่รับ genre แค่ 5 ค่า → สร้างตาราง games ใหม่โดยไม่มี CHECK
+    // SQLite ลบ CHECK ตรงๆ ไม่ได้ จึงต้องสร้างตารางใหม่ → คัดลอกข้อมูล → ลบตารางเก่า → เปลี่ยนชื่อ
+    // DatabaseMigrator ปิด foreign key ให้ระหว่างทำ รีวิวและบุ๊กมาร์กจึงไม่ถูกลบตาม (ON DELETE CASCADE)
+    private static func removeGenreCheck(_ dbQueue: DatabaseQueue) throws {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("removeGenreCheck") { db in
+            guard var sql = try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'games'"),
+                  let check = sql.range(of: #"\s*CHECK\s*\(\s*genre\s+IN\s*\([^)]*\)\s*\)"#, options: .regularExpression)
+            else { return }     // ไม่มี CHECK แล้ว → ไม่ต้องทำอะไร
+            sql.removeSubrange(check)
+            guard let name = sql.range(of: "games") else { return }
+            sql.replaceSubrange(name, with: "games_new")
+
+            // จำเลข id ล่าสุดไว้ จะได้ไม่เอา id ของเกมที่ลบไปแล้วกลับมาใช้ซ้ำ
+            let lastId = try Int64.fetchOne(db, sql: "SELECT seq FROM sqlite_sequence WHERE name = 'games'")
+
+            try db.execute(sql: sql)
+            try db.execute(sql: "INSERT INTO games_new SELECT * FROM games")
+            try db.execute(sql: "DROP TABLE games")
+            try db.execute(sql: "ALTER TABLE games_new RENAME TO games")
+            if let lastId {
+                try db.execute(sql: "DELETE FROM sqlite_sequence WHERE name = 'games'")
+                try db.execute(sql: "INSERT INTO sqlite_sequence (name, seq) VALUES ('games', ?)", arguments: [lastId])
+            }
+        }
+        try migrator.migrate(dbQueue)
     }
 
     // ไฟล์ .db ที่ฝังมากับแอปเป็นแบบ "อ่านอย่างเดียว" เขียนข้อมูลใหม่ไม่ได้
@@ -399,8 +441,9 @@ class DatabaseManager {
     // Create Game Form: โพสต์เกมใหม่
     // แยกสิทธิ์ Player/Dev ที่ "ฐานข้อมูล" ด้วย ไม่ใช่แค่ซ่อนปุ่มในหน้าจอ
     // → ต่อให้มีคนเรียกฟังก์ชันนี้ด้วย id ของ Player ก็โพสต์ไม่ได้
+    // trailerURL มีค่าเริ่มต้น nil → โค้ดเดิมที่ไม่ได้ส่งมาก็ยังใช้ได้
     func createGame(developerId: Int64, title: String, genre: String,
-                    coverURL: String?, itchURL: String) throws -> Game {
+                    coverURL: String?, itchURL: String, trailerURL: String? = nil) throws -> Game {
         // ชื่อเกมและลิงก์ itch.io ต้องกรอก
         if title.isEmpty || itchURL.isEmpty {
             throw AppError.emptyField
@@ -411,7 +454,8 @@ class DatabaseManager {
             if role != "developer" { throw AppError.notDeveloper }
 
             var game = Game(userId: developerId, title: title, genre: genre,
-                            coverURL: coverURL, itchURL: itchURL, createdAt: Date())
+                            coverURL: coverURL, itchURL: itchURL, createdAt: Date(),
+                            trailerURL: trailerURL)
             try game.insert(db)     // บันทึกเกมลงตาราง games
             return game
         }
