@@ -42,7 +42,7 @@ struct BookmarksView: View {
                             remove(game)
                         } label: {
                             Image(systemName: "bookmark.slash.fill")
-                                .foregroundStyle(.red)
+                                .foregroundStyle(AppTheme.coral)
                                 .padding(10)
                         }
                         .buttonStyle(.borderless)       // ให้กดได้เฉพาะไอคอน ไม่ใช่ทั้งการ์ด

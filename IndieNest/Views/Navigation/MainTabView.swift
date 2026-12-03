@@ -61,7 +61,7 @@ struct MainTabView: View {
                     Label("Profile", systemImage: "person")
                 }
         }
-        .tint(.blue)
+        .tint(AppTheme.primary)
     }
 }
 

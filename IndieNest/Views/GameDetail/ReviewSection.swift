@@ -86,7 +86,7 @@ private struct ReviewRow: View {
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(.blue.opacity(0.15))
+                        .background(AppTheme.primary.opacity(0.15))
                         .clipShape(Capsule())
                 }
                 Spacer()
@@ -101,8 +101,7 @@ private struct ReviewRow: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .appCard()
     }
 }
 

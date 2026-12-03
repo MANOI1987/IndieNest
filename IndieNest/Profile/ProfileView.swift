@@ -36,7 +36,7 @@ struct ProfileView: View {
                             .bold()
                             .foregroundStyle(.white)
                             .frame(width: 64, height: 64)
-                            .background(auth.isDeveloper ? .orange : .purple)   // สีตามบทบาท
+                            .background(auth.isDeveloper ? AppTheme.accent : AppTheme.primary)   // สีตามบทบาท
                             .clipShape(Circle())
 
                         VStack(alignment: .leading, spacing: 4) {

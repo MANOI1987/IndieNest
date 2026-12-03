@@ -27,6 +27,7 @@ struct ExploreView: View {
             }
             .padding()
         }
+        .background(AppTheme.surface)
         .navigationTitle("Explore")
         .searchable(text: $searchText, prompt: "ค้นหาชื่อเกม")
         // ค่าใดค่าหนึ่งเปลี่ยน → ค้นหาใหม่
@@ -54,7 +55,7 @@ struct ExploreView: View {
             .font(.subheadline)
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
-            .background(isSelected ? Color.blue : Color(uiColor: .secondarySystemBackground))
+            .background(isSelected ? AppTheme.primary : AppTheme.cardBackground)
             .foregroundStyle(isSelected ? .white : .primary)
             .clipShape(Capsule())
     }

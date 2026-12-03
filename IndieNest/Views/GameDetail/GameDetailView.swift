@@ -64,7 +64,7 @@ struct GameDetailView: View {
                                 .bold()
                                 .frame(maxWidth: .infinity)
                                 .padding()
-                                .background(Color.pink)
+                                .background(AppTheme.accent)        // ปุ่มเด่น (CTA)
                                 .foregroundStyle(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
@@ -89,6 +89,7 @@ struct GameDetailView: View {
             if auth.currentUser != nil {
                 Button(action: toggleBookmark) {
                     Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
+                        .foregroundStyle(AppTheme.coral)
                 }
                 .accessibilityLabel(isBookmarked ? "เอาออกจากที่บันทึกไว้" : "บันทึกเกมนี้")
             }

@@ -21,7 +21,7 @@ struct StarRatingView: View {
             ForEach(1...maxRating, id: \.self) { star in
                 Image(systemName: star <= rating ? "star.fill" : "star")
                     .font(.system(size: size))
-                    .foregroundStyle(star <= rating ? .orange : .gray.opacity(0.5))
+                    .foregroundStyle(star <= rating ? AppTheme.accent : .gray.opacity(0.5))
                     .onTapGesture {
                         if isEditable { rating = star }     // กดดาวดวงที่ n → ให้ n ดาว
                     }

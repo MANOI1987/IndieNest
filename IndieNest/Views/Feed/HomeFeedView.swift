@@ -84,7 +84,7 @@ struct HomeFeedView: View {
             }
             .padding()
         }
-        .background(Color(uiColor: .systemBackground))
+        .background(AppTheme.surface)
         .refreshable {
             loadGames()
         }
