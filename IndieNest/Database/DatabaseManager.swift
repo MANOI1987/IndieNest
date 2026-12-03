@@ -93,6 +93,35 @@ class DatabaseManager {
                 try db.execute(sql: "ALTER TABLE games ADD COLUMN trailer_url TEXT")   // ลิงก์ตัวอย่างเกม (ว่างได้)
             }
         }
+        try removeGenreCheck(dbQueue)
+    }
+
+    // ฐานข้อมูลเดิมมี CHECK ที่รับ genre แค่ 5 ค่า → สร้างตาราง games ใหม่โดยไม่มี CHECK
+    // SQLite ลบ CHECK ตรงๆ ไม่ได้ จึงต้องสร้างตารางใหม่ → คัดลอกข้อมูล → ลบตารางเก่า → เปลี่ยนชื่อ
+    // DatabaseMigrator ปิด foreign key ให้ระหว่างทำ รีวิวและบุ๊กมาร์กจึงไม่ถูกลบตาม (ON DELETE CASCADE)
+    private static func removeGenreCheck(_ dbQueue: DatabaseQueue) throws {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("removeGenreCheck") { db in
+            guard var sql = try String.fetchOne(db, sql: "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'games'"),
+                  let check = sql.range(of: #"\s*CHECK\s*\(\s*genre\s+IN\s*\([^)]*\)\s*\)"#, options: .regularExpression)
+            else { return }     // ไม่มี CHECK แล้ว → ไม่ต้องทำอะไร
+            sql.removeSubrange(check)
+            guard let name = sql.range(of: "games") else { return }
+            sql.replaceSubrange(name, with: "games_new")
+
+            // จำเลข id ล่าสุดไว้ จะได้ไม่เอา id ของเกมที่ลบไปแล้วกลับมาใช้ซ้ำ
+            let lastId = try Int64.fetchOne(db, sql: "SELECT seq FROM sqlite_sequence WHERE name = 'games'")
+
+            try db.execute(sql: sql)
+            try db.execute(sql: "INSERT INTO games_new SELECT * FROM games")
+            try db.execute(sql: "DROP TABLE games")
+            try db.execute(sql: "ALTER TABLE games_new RENAME TO games")
+            if let lastId {
+                try db.execute(sql: "DELETE FROM sqlite_sequence WHERE name = 'games'")
+                try db.execute(sql: "INSERT INTO sqlite_sequence (name, seq) VALUES ('games', ?)", arguments: [lastId])
+            }
+        }
+        try migrator.migrate(dbQueue)
     }
 
     // ไฟล์ .db ที่ฝังมากับแอปเป็นแบบ "อ่านอย่างเดียว" เขียนข้อมูลใหม่ไม่ได้
