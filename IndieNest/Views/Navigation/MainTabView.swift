@@ -28,12 +28,7 @@ struct MainTabView: View {
             // MARK: - Explore
 
             NavigationStack {
-                TabPlaceholderView(
-                    title: "Explore",
-                    message: "Search and discover games",
-                    icon: "magnifyingglass"
-                )
-                .navigationTitle("Explore")
+                ExploreView()
             }
             .tabItem {
                 Label("Explore", systemImage: "magnifyingglass")
