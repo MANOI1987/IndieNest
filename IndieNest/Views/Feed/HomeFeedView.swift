@@ -5,8 +5,6 @@
 //  Created by kanisorn on 3/12/2569 BE.
 //
 
-import Foundation
-
 import SwiftUI
 
 struct HomeFeedView: View {
@@ -15,7 +13,6 @@ struct HomeFeedView: View {
 
     @State private var games: [GameSummary] = []
     @State private var errorMessage = ""
-    @State private var isLoading = false
 
     // MARK: - Body
 
@@ -42,14 +39,7 @@ struct HomeFeedView: View {
                 Text("Latest Games (\(games.count))")
                     .font(.headline)
 
-                // แสดงสถานะ Loading
-                if isLoading {
-
-                    ProgressView("Loading games...")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-
-                } else if !errorMessage.isEmpty {
+                if !errorMessage.isEmpty {
 
                     // แสดง Error
                     VStack(spacing: 10) {
@@ -108,12 +98,11 @@ struct HomeFeedView: View {
 
     func loadGames() {
 
-        isLoading = true
         errorMessage = ""
 
         do {
 
-            // ดึงเกมจาก Database
+            // ดึงเกมทั้งหมดจาก DatabaseManager (เรียงใหม่สุดก่อน + คะแนนเฉลี่ยจาก JOIN reviews)
             games = try DatabaseManager.shared.fetchLatestGames()
 
         } catch {
@@ -122,7 +111,6 @@ struct HomeFeedView: View {
 
         }
 
-        isLoading = false
     }
 }
 

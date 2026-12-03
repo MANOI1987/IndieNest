@@ -27,6 +27,9 @@ nonisolated enum AppError: LocalizedError {
     case emailTaken         // อีเมลซ้ำ
     case invalidRating      // ให้ดาวไม่อยู่ใน 1-5
     case emptyField         // กรอกข้อมูลไม่ครบ
+    case notDeveloper       // Player พยายามโพสต์เกม
+    case notOwner           // พยายามลบเกมของคนอื่น
+    case databaseMissing    // หาไฟล์ฐานข้อมูลในแอปไม่เจอ
 
     // ข้อความของแต่ละ error
     var errorDescription: String? {
@@ -35,6 +38,9 @@ nonisolated enum AppError: LocalizedError {
         case .emailTaken:    return "อีเมลนี้มีคนใช้แล้ว"
         case .invalidRating: return "ให้ดาวได้ 1 ถึง 5 ดวงเท่านั้น"
         case .emptyField:    return "กรุณากรอกข้อมูลให้ครบ"
+        case .notDeveloper:  return "เฉพาะ Developer เท่านั้นที่โพสต์เกมได้"
+        case .notOwner:      return "ลบได้เฉพาะเกมของตัวเอง"
+        case .databaseMissing: return "ไม่พบไฟล์ฐานข้อมูลในแอป"
         }
     }
 }
@@ -88,8 +94,10 @@ class DatabaseManager {
 
         // ถ้ายังไม่เคยคัดลอก (ไฟล์ยังไม่มี)
         if !FileManager.default.fileExists(atPath: target.path) {
-            // หาไฟล์ต้นฉบับที่ฝังมากับแอป (! = มั่นใจว่ามีแน่นอน)
-            let source = Bundle.main.url(forResource: fileName, withExtension: nil)!
+            // หาไฟล์ต้นฉบับที่ฝังมากับแอป (ถ้าไม่เจอ → แจ้ง error แทนการแครช)
+            guard let source = Bundle.main.url(forResource: fileName, withExtension: nil) else {
+                throw AppError.databaseMissing
+            }
             // คัดลอกไปที่ปลายทาง
             try FileManager.default.copyItem(at: source, to: target)
         }
@@ -228,6 +236,8 @@ class DatabaseManager {
     }
 
     // เขียนรีวิว: ถ้าเคยรีวิวเกมนี้แล้ว → แก้ของเดิม, ถ้ายังไม่เคย → เพิ่มใหม่
+    // ค้นรีวิวเดิมด้วย game_id + user_id ของ "คนที่ล็อกอินอยู่" เสมอ
+    // → แก้ได้เฉพาะรีวิวของตัวเอง (ฐานข้อมูลก็กันซ้ำด้วย UNIQUE(game_id, user_id))
     func saveReview(gameId: Int64, userId: Int64, rating: Int, comment: String?) throws {
         // ดาวต้องอยู่ระหว่าง 1-5
         if rating < 1 || rating > 5 {
@@ -387,6 +397,8 @@ class DatabaseManager {
     }
 
     // Create Game Form: โพสต์เกมใหม่
+    // แยกสิทธิ์ Player/Dev ที่ "ฐานข้อมูล" ด้วย ไม่ใช่แค่ซ่อนปุ่มในหน้าจอ
+    // → ต่อให้มีคนเรียกฟังก์ชันนี้ด้วย id ของ Player ก็โพสต์ไม่ได้
     func createGame(developerId: Int64, title: String, genre: String,
                     coverURL: String?, itchURL: String) throws -> Game {
         // ชื่อเกมและลิงก์ itch.io ต้องกรอก
@@ -394,6 +406,10 @@ class DatabaseManager {
             throw AppError.emptyField
         }
         return try dbQueue.write { db in
+            let role = try String.fetchOne(db, sql: "SELECT role FROM users WHERE user_id = ?",
+                                           arguments: [developerId])
+            if role != "developer" { throw AppError.notDeveloper }
+
             var game = Game(userId: developerId, title: title, genre: genre,
                             coverURL: coverURL, itchURL: itchURL, createdAt: Date())
             try game.insert(db)     // บันทึกเกมลงตาราง games
@@ -404,8 +420,15 @@ class DatabaseManager {
     // Delete Game: ลบเกม
     // รีวิวและบุ๊กมาร์กของเกมนี้จะถูกลบตามไปเอง
     // เพราะใน schema.sql ตั้ง ON DELETE CASCADE ไว้
-    func deleteGame(id: Int64) throws {
+    // ownerId = คนที่กดลบ (หน้า My Games ส่งมาเสมอ) → ลบได้เฉพาะเกมของตัวเอง
+    // ownerId = nil ใช้ในเทสเท่านั้น
+    func deleteGame(id: Int64, ownerId: Int64? = nil) throws {
         try dbQueue.write { db in
+            if let ownerId {
+                let owner = try Int64.fetchOne(db, sql: "SELECT user_id FROM games WHERE game_id = ?",
+                                               arguments: [id])
+                if owner != ownerId { throw AppError.notOwner }
+            }
             _ = try Game.deleteOne(db, key: id)     // _ = ไม่สนใจค่าที่คืนมา
         }
     }

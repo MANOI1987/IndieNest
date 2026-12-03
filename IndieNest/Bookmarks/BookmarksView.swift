@@ -34,6 +34,8 @@ struct BookmarksView: View {
             // ---------- รายการเกม ----------
             ForEach(games) { game in
                 GameCardView(game: game)                // การ์ดเกมของโดจิ (ใช้แบบเดียวกันทั้งแอป)
+                    // กดการ์ด → หน้ารายละเอียดเกม (ลิงก์ซ่อนไว้ด้านหลัง จะได้ไม่มีลูกศร > ในแถว)
+                    .background(NavigationLink("", destination: GameDetailView(gameId: game.id)).opacity(0))
                     // วางปุ่มเอาออกไว้มุมขวาบนของการ์ด
                     .overlay(alignment: .topTrailing) {
                         Button {

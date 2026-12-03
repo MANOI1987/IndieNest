@@ -50,7 +50,7 @@ struct GameDetailView: View {
                         Text("\(game.genre) • โดย \(game.developerName)")
                             .foregroundStyle(.secondary)
                         HStack(spacing: 8) {
-                            StarRatingView(rating: .constant(Int((game.averageRating ?? 0).rounded())),
+                            StarRatingView(rating: .constant(fullStars(of: game)),
                                            isEditable: false, size: 16)
                             Text("\(game.ratingText) (\(game.reviewCount) รีวิว)")
                                 .foregroundStyle(.secondary)
@@ -58,7 +58,7 @@ struct GameDetailView: View {
                     }
 
                     // MARK: - ปุ่มเปิด itch.io
-                    if let url = URL(string: game.itchURL) {
+                    if let url = itchLink(of: game) {
                         Link(destination: url) {
                             Label("เปิดเกมใน itch.io", systemImage: "arrow.up.right.square")
                                 .bold()
@@ -94,6 +94,19 @@ struct GameDetailView: View {
             }
         }
         .onAppear(perform: loadGame)
+    }
+
+    // จำนวนดาวเต็มดวงที่วาด (ปัดลง เช่น 4.5 → 4 ดวง ส่วนตัวเลขข้างๆ ยังโชว์ 4.5)
+    func fullStars(of game: GameSummary) -> Int {
+        Int((game.averageRating ?? 0).rounded(.down))
+    }
+
+    // ลิงก์ itch.io ที่เปิดได้จริงเท่านั้น (ต้องขึ้นต้น http/https) → ไม่ผ่าน = ไม่โชว์ปุ่ม
+    func itchLink(of game: GameSummary) -> URL? {
+        guard let url = URL(string: game.itchURL.trimmingCharacters(in: .whitespaces)),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else { return nil }
+        return url
     }
 
     // โหลดข้อมูลเกม + สถานะ Bookmark (เรียกซ้ำหลังบันทึกรีวิว เพื่ออัปเดตคะแนนเฉลี่ย)

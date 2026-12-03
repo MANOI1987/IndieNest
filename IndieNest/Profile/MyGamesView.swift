@@ -33,7 +33,9 @@ struct MyGamesView: View {
 
             // ---------- รายการเกม ----------
             ForEach(games) { game in
-                GameCardView(game: game)                // การ์ดเกมของโดจิ (ใช้แบบเดียวกันทั้งแอป)
+                GameCardView(game: game, showsDeveloper: false)   // หน้านี้เป็นเกมของเราเอง ไม่ต้องโชว์ชื่อคนทำ
+                    // กดการ์ด → หน้ารายละเอียดเกม (ลิงก์ซ่อนไว้ด้านหลัง จะได้ไม่มีลูกศร > ในแถว)
+                    .background(NavigationLink("", destination: GameDetailView(gameId: game.id)).opacity(0))
                     .listRowSeparator(.hidden)          // ไม่ต้องมีเส้นคั่น เพราะการ์ดมีกรอบอยู่แล้ว
                     // ปัดซ้ายแล้วมีปุ่ม "ลบ"
                     .swipeActions {
@@ -93,7 +95,8 @@ struct MyGamesView: View {
     // ลบเกม แล้วโหลดรายการใหม่
     func deleteGame(_ game: GameSummary) {
         do {
-            try DatabaseManager.shared.deleteGame(id: game.id)
+            // ส่ง id ของคนที่ล็อกอินไปด้วย → ฐานข้อมูลยอมให้ลบเฉพาะเกมของตัวเอง
+            try DatabaseManager.shared.deleteGame(id: game.id, ownerId: auth.currentUser?.id ?? -1)
             gameToDelete = nil
             loadGames()
         } catch {

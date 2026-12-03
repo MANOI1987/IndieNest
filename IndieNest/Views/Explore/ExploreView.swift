@@ -73,7 +73,12 @@ struct ExploreView: View {
     @ViewBuilder
     private var resultList: some View {
         if games.isEmpty {
-            ContentUnavailableView.search(text: searchText)
+            if searchText.isEmpty {
+                // ไม่ได้พิมพ์ค้นหา แต่ประเภทนี้ยังไม่มีเกม
+                ContentUnavailableView("ยังไม่มีเกมประเภทนี้", systemImage: "gamecontroller")
+            } else {
+                ContentUnavailableView.search(text: searchText)
+            }
         } else {
             Text("พบ \(games.count) เกม")
                 .font(.caption)
