@@ -92,7 +92,8 @@ struct HomeFeedView: View {
         .refreshable {
             loadGames()
         }
-        .task {
+        // ทุกครั้งที่กลับมาหน้านี้ → โหลดใหม่ (เกมที่เพิ่งโพสต์จะขึ้นทันที)
+        .onAppear {
             loadGames()
         }
     }

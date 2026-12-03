@@ -4,8 +4,8 @@
 //
 //  Created by kanisorn on 2/12/2569 BE.
 //
-
-import Foundation
+//  เมนูล่าง 5 แท็บ: Home, Explore, Hidden Gems, Bookmarks, Profile
+//
 
 import SwiftUI
 
@@ -17,9 +17,6 @@ struct MainTabView: View {
 
             // MARK: - Home
 
-            
-            // MARK: - Home
-
             NavigationStack {
                 HomeFeedView()
                     .navigationTitle("IndieNest")
@@ -27,8 +24,6 @@ struct MainTabView: View {
             .tabItem {
                 Label("Home", systemImage: "house.fill")
             }
-
-
 
             // MARK: - Explore
 
@@ -44,7 +39,6 @@ struct MainTabView: View {
                 Label("Explore", systemImage: "magnifyingglass")
             }
 
-
             // MARK: - Hidden Gems
 
             NavigationStack {
@@ -59,43 +53,29 @@ struct MainTabView: View {
                 Label("Gems", systemImage: "diamond.fill")
             }
 
-
             // MARK: - Bookmarks
+            // BookmarksView ไม่มี NavigationStack ของตัวเอง → ใส่ให้ที่นี่
 
             NavigationStack {
-                TabPlaceholderView(
-                    title: "Bookmarks",
-                    message: "Your saved games",
-                    icon: "bookmark"
-                )
-                .navigationTitle("Bookmarks")
+                BookmarksView()
             }
             .tabItem {
                 Label("Saved", systemImage: "bookmark")
             }
 
-
             // MARK: - Profile
+            // ProfileView มี NavigationStack อยู่แล้ว → ไม่ต้องครอบซ้ำ
 
-            NavigationStack {
-                TabPlaceholderView(
-                    title: "Profile",
-                    message: "Manage your account",
-                    icon: "person"
-                )
-                .navigationTitle("Profile")
-            }
-            .tabItem {
-                Label("Profile", systemImage: "person")
-            }
-
+            ProfileView()
+                .tabItem {
+                    Label("Profile", systemImage: "person")
+                }
         }
         .tint(.blue)
     }
 }
 
-
-// MARK: - Placeholder View
+// MARK: - Placeholder View (ใช้ชั่วคราวกับแท็บที่ยังไม่มีหน้าจริง)
 
 private struct TabPlaceholderView: View {
 
@@ -118,14 +98,14 @@ private struct TabPlaceholderView: View {
             Text(message)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(uiColor: .systemBackground))
     }
 }
 
-
+// Bookmarks และ Profile ต้องรู้ว่าใครล็อกอินอยู่ → ส่ง AuthManager ที่ล็อกอินแล้วเข้าไป
 #Preview {
     MainTabView()
+        .environment(previewAuth("player1"))
 }
