@@ -37,12 +37,7 @@ struct MainTabView: View {
             // MARK: - Hidden Gems
 
             NavigationStack {
-                TabPlaceholderView(
-                    title: "Hidden Gems",
-                    message: "Discover underrated games",
-                    icon: "diamond.fill"
-                )
-                .navigationTitle("Hidden Gems")
+                HiddenGemsView()
             }
             .tabItem {
                 Label("Gems", systemImage: "diamond.fill")
@@ -67,35 +62,6 @@ struct MainTabView: View {
                 }
         }
         .tint(.blue)
-    }
-}
-
-// MARK: - Placeholder View (ใช้ชั่วคราวกับแท็บที่ยังไม่มีหน้าจริง)
-
-private struct TabPlaceholderView: View {
-
-    let title: String
-    let message: String
-    let icon: String
-
-    var body: some View {
-
-        VStack(spacing: 12) {
-
-            Image(systemName: icon)
-                .font(.system(size: 45))
-                .foregroundStyle(.blue)
-
-            Text(title)
-                .font(.title2)
-                .fontWeight(.bold)
-
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .systemBackground))
     }
 }
 
