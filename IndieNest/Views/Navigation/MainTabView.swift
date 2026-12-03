@@ -17,17 +17,17 @@ struct MainTabView: View {
 
             // MARK: - Home
 
+            
+            // MARK: - Home
+
             NavigationStack {
-                TabPlaceholderView(
-                    title: "Home",
-                    message: "Discover Indie Games",
-                    icon: "house"
-                )
-                .navigationTitle("IndieNest")
+                HomeFeedView()
+                    .navigationTitle("IndieNest")
             }
             .tabItem {
-                Label("Home", systemImage: "house")
+                Label("Home", systemImage: "house.fill")
             }
+
 
 
             // MARK: - Explore
