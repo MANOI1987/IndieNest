@@ -28,7 +28,7 @@ nonisolated enum AppError: LocalizedError {
     case invalidRating      // ให้ดาวไม่อยู่ใน 1-5
     case emptyField         // กรอกข้อมูลไม่ครบ
     case notDeveloper       // Player พยายามโพสต์เกม
-    case notOwner           // พยายามลบเกมของคนอื่น
+    case notOwner           // พยายามแก้ไข/ลบเกมของคนอื่น
     case databaseMissing    // หาไฟล์ฐานข้อมูลในแอปไม่เจอ
 
     // ข้อความของแต่ละ error
@@ -39,7 +39,7 @@ nonisolated enum AppError: LocalizedError {
         case .invalidRating: return "ให้ดาวได้ 1 ถึง 5 ดวงเท่านั้น"
         case .emptyField:    return "กรุณากรอกข้อมูลให้ครบ"
         case .notDeveloper:  return "เฉพาะ Developer เท่านั้นที่โพสต์เกมได้"
-        case .notOwner:      return "ลบได้เฉพาะเกมของตัวเอง"
+        case .notOwner:      return "แก้ไขหรือลบได้เฉพาะเกมของตัวเอง"
         case .databaseMissing: return "ไม่พบไฟล์ฐานข้อมูลในแอป"
         }
     }
@@ -474,6 +474,28 @@ class DatabaseManager {
                 if owner != ownerId { throw AppError.notOwner }
             }
             _ = try Game.deleteOne(db, key: id)     // _ = ไม่สนใจค่าที่คืนมา
+        }
+    }
+
+    // Edit Game: แก้ไขข้อมูลเกม (เฉพาะ Developer เจ้าของเกม)
+    // ownerId = คนที่กดบันทึก (บังคับส่ง) → ไม่ใช่เจ้าของ หรือเป็น Player = ไม่อัปเดต
+    // UPDATE เฉพาะช่องที่แก้ได้ → user_id และ created_at คงเดิม
+    func updateGame(id: Int64, ownerId: Int64, title: String, genre: String,
+                    coverURL: String?, itchURL: String, trailerURL: String?) throws {
+        if title.isEmpty || itchURL.isEmpty {
+            throw AppError.emptyField
+        }
+        try dbQueue.write { db in
+            let role = try String.fetchOne(db, sql: "SELECT role FROM users WHERE user_id = ?",
+                                           arguments: [ownerId])
+            let owner = try Int64.fetchOne(db, sql: "SELECT user_id FROM games WHERE game_id = ?",
+                                           arguments: [id])
+            if role != "developer" || owner != ownerId { throw AppError.notOwner }
+
+            try db.execute(sql: """
+                UPDATE games SET title = ?, genre = ?, cover_url = ?, itch_url = ?, trailer_url = ?
+                WHERE game_id = ?
+                """, arguments: [title, genre, coverURL, itchURL, trailerURL, id])
         }
     }
 }
