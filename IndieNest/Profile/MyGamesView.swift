@@ -33,7 +33,8 @@ struct MyGamesView: View {
 
             // ---------- รายการเกม ----------
             ForEach(games) { game in
-                MyGameRow(game: game)
+                GameCardView(game: game)                // การ์ดเกมของโดจิ (ใช้แบบเดียวกันทั้งแอป)
+                    .listRowSeparator(.hidden)          // ไม่ต้องมีเส้นคั่น เพราะการ์ดมีกรอบอยู่แล้ว
                     // ปัดซ้ายแล้วมีปุ่ม "ลบ"
                     .swipeActions {
                         Button("ลบ", role: .destructive) {
@@ -47,6 +48,7 @@ struct MyGamesView: View {
                 Text(errorMessage).foregroundStyle(.red)
             }
         }
+        .listStyle(.plain)                  // แบบเรียบ ให้การ์ดเต็มความกว้าง
         .navigationTitle("เกมของฉัน")
         // ปุ่ม + มุมขวาบน
         .toolbar {
@@ -97,24 +99,6 @@ struct MyGamesView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-}
-
-// แถวแสดงเกม 1 เกม (ชั่วคราว: พอโดจิทำ GameCardView เสร็จ ให้เปลี่ยนมาใช้ GameCardView แทน)
-struct MyGameRow: View {
-    let game: GameSummary
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(game.title)
-                .font(.headline)
-            Text(game.genre)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text("⭐️ \(game.ratingText)  (\(game.reviewCount) รีวิว)")
-                .font(.caption)
-        }
-        .padding(.vertical, 4)
     }
 }
 
