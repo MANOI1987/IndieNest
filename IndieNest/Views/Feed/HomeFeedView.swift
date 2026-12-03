@@ -80,7 +80,13 @@ struct HomeFeedView: View {
 
                         ForEach(games) { game in
 
-                            GameCardView(game: game)
+                            // กดการ์ด → เปิดหน้ารายละเอียดเกม
+                            NavigationLink {
+                                GameDetailView(gameId: game.id)
+                            } label: {
+                                GameCardView(game: game)
+                            }
+                            .buttonStyle(.plain)    // ไม่ให้ตัวหนังสือในการ์ดกลายเป็นสีฟ้า
 
                         }
                     }
@@ -125,4 +131,5 @@ struct HomeFeedView: View {
     NavigationStack {
         HomeFeedView()
     }
+    .environment(previewAuth("player1"))   // หน้า Game Details ต้องรู้ว่าใครล็อกอิน
 }
