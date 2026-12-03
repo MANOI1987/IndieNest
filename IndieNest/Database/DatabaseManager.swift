@@ -71,6 +71,7 @@ class DatabaseManager {
         do {
             let path = try DatabaseManager.copyDatabaseIfNeeded()  // หาที่อยู่ไฟล์ .db (คัดลอกถ้ายังไม่มี)
             dbQueue = try DatabaseQueue(path: path)                // เปิดฐานข้อมูลจากไฟล์นั้น
+            try DatabaseManager.migrate(dbQueue)                   // อัปเดตโครงสร้างตารางให้ทันสมัย
         } catch {
             // เปิดไม่ได้ = แอปทำงานต่อไม่ได้ → หยุดแอปพร้อมบอกสาเหตุ
             fatalError("เปิดฐานข้อมูลไม่ได้: \(error)")
@@ -80,6 +81,18 @@ class DatabaseManager {
     // เปิดฐานข้อมูลจากไฟล์ที่ระบุเอง (ใช้ในเทส จะได้ทดสอบกับไฟล์สำเนา ไม่แตะข้อมูลจริง)
     init(path: String) throws {
         dbQueue = try DatabaseQueue(path: path)
+        try DatabaseManager.migrate(dbQueue)
+    }
+
+    // Migration: เพิ่มคอลัมน์ใหม่ให้ฐานข้อมูลเดิมที่มีอยู่แล้วในเครื่อง โดยข้อมูลเดิมไม่หาย
+    // เช็กก่อนว่ามีคอลัมน์หรือยัง → รันกี่ครั้งก็ปลอดภัย (เปิดแอปครั้งต่อไปจะไม่เพิ่มซ้ำ)
+    static func migrate(_ dbQueue: DatabaseQueue) throws {
+        try dbQueue.write { db in
+            let columns = try db.columns(in: "games").map { $0.name }
+            if !columns.contains("trailer_url") {
+                try db.execute(sql: "ALTER TABLE games ADD COLUMN trailer_url TEXT")   // ลิงก์ตัวอย่างเกม (ว่างได้)
+            }
+        }
     }
 
     // ไฟล์ .db ที่ฝังมากับแอปเป็นแบบ "อ่านอย่างเดียว" เขียนข้อมูลใหม่ไม่ได้
@@ -399,8 +412,9 @@ class DatabaseManager {
     // Create Game Form: โพสต์เกมใหม่
     // แยกสิทธิ์ Player/Dev ที่ "ฐานข้อมูล" ด้วย ไม่ใช่แค่ซ่อนปุ่มในหน้าจอ
     // → ต่อให้มีคนเรียกฟังก์ชันนี้ด้วย id ของ Player ก็โพสต์ไม่ได้
+    // trailerURL มีค่าเริ่มต้น nil → โค้ดเดิมที่ไม่ได้ส่งมาก็ยังใช้ได้
     func createGame(developerId: Int64, title: String, genre: String,
-                    coverURL: String?, itchURL: String) throws -> Game {
+                    coverURL: String?, itchURL: String, trailerURL: String? = nil) throws -> Game {
         // ชื่อเกมและลิงก์ itch.io ต้องกรอก
         if title.isEmpty || itchURL.isEmpty {
             throw AppError.emptyField
@@ -411,7 +425,8 @@ class DatabaseManager {
             if role != "developer" { throw AppError.notDeveloper }
 
             var game = Game(userId: developerId, title: title, genre: genre,
-                            coverURL: coverURL, itchURL: itchURL, createdAt: Date())
+                            coverURL: coverURL, itchURL: itchURL, createdAt: Date(),
+                            trailerURL: trailerURL)
             try game.insert(db)     // บันทึกเกมลงตาราง games
             return game
         }

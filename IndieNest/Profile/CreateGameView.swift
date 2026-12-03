@@ -22,6 +22,7 @@ struct CreateGameView: View {
     @State private var genre = "Horror"             // ประเภทเริ่มต้น
     @State private var coverURL = ""
     @State private var itchURL = ""
+    @State private var trailerURL = ""              // ลิงก์ตัวอย่างเกม YouTube (ไม่ใส่ก็ได้)
     @State private var errorMessage = ""
     @State private var isSaving = false             // true = กำลังดึงรูปปก + บันทึก (กันกดซ้ำ)
 
@@ -45,6 +46,10 @@ struct CreateGameView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     TextField("ลิงก์รูปปก (ไม่ต้องใส่ก็ได้)", text: $coverURL)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    TextField("Trailer URL (YouTube - Optional)", text: $trailerURL)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -99,6 +104,8 @@ struct CreateGameView: View {
             cover = await ItchCoverFetcher.fetchCoverURL(from: itchURL) ?? ""
         }
 
+        let trimmedTrailer = trailerURL.trimmingCharacters(in: .whitespaces)
+
         // 3) บันทึกลงฐานข้อมูล
         do {
             _ = try DatabaseManager.shared.createGame(
@@ -106,7 +113,8 @@ struct CreateGameView: View {
                 title: title.trimmingCharacters(in: .whitespaces),      // ตัดช่องว่างหัว-ท้าย
                 genre: genre,
                 coverURL: cover.isEmpty ? nil : cover,                  // ว่าง = ไม่มีรูปปก
-                itchURL: itchURL.trimmingCharacters(in: .whitespaces))
+                itchURL: itchURL.trimmingCharacters(in: .whitespaces),
+                trailerURL: trimmedTrailer.isEmpty ? nil : trimmedTrailer)   // ว่าง = ไม่มีตัวอย่างเกม
             onSaved()       // 4) บอกหน้า My Games ให้โหลดใหม่
             dismiss()       // 5) ปิดฟอร์ม
         } catch {

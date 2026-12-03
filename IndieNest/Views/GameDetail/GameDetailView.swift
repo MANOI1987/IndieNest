@@ -13,6 +13,7 @@ import SwiftUI
 struct GameDetailView: View {
 
     @Environment(AuthManager.self) private var auth
+    @Environment(\.openURL) private var openURL       // ใช้เปิดลิงก์ YouTube / เว็บ
 
     let gameId: Int64
 
@@ -70,6 +71,12 @@ struct GameDetailView: View {
                         }
                     }
 
+                    // MARK: - ตัวอย่างเกม (โชว์เฉพาะเกมที่มีลิงก์ trailer)
+                    if let trailer = game.trailerURL?.trimmingCharacters(in: .whitespaces),
+                       !trailer.isEmpty, let trailerLink = URL(string: trailer) {
+                        trailerSection(link: trailer, url: trailerLink)
+                    }
+
                     Divider()
 
                     // MARK: - รีวิว
@@ -103,6 +110,48 @@ struct GameDetailView: View {
     }
 
     // ลิงก์ itch.io ที่เปิดได้จริงเท่านั้น (ต้องขึ้นต้น http/https) → ไม่ผ่าน = ไม่โชว์ปุ่ม
+    // ส่วนตัวอย่างเกม: ลิงก์ YouTube → การ์ดรูปปกวิดีโอ 16:9 + ปุ่ม Play
+    //                 ลิงก์อื่น   → ปุ่ม Watch Trailer ธรรมดา
+    @ViewBuilder
+    func trailerSection(link: String, url: URL) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("ตัวอย่างเกม")
+                .font(.title3)
+                .bold()
+
+            if let thumbnail = YouTubeLink.thumbnailURL(for: link) {
+                Button { openURL(url) } label: {
+                    AsyncImage(url: thumbnail) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            AppTheme.primary.opacity(0.2)
+                        }
+                    }
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
+                    .overlay {
+                        Image(systemName: "play.circle.fill")
+                            .font(.system(size: 56))
+                            .foregroundStyle(.white, AppTheme.coral)
+                            .shadow(radius: 4)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("เล่นตัวอย่างเกมบน YouTube")
+            } else {
+                Button { openURL(url) } label: {
+                    Label("Watch Trailer", systemImage: "play.rectangle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(AppTheme.primary)
+            }
+        }
+    }
+
     func itchLink(of game: GameSummary) -> URL? {
         guard let url = URL(string: game.itchURL.trimmingCharacters(in: .whitespaces)),
               let scheme = url.scheme?.lowercased(),

@@ -31,6 +31,7 @@ nonisolated struct Game: Codable, Identifiable, FetchableRecord, MutablePersista
     var coverURL: String?   // ลิงก์รูปปก (? = ไม่ใส่ก็ได้)
     var itchURL: String     // ลิงก์ไปหน้าเกมบน itch.io
     var createdAt: Date?    // วันเวลาที่โพสต์ (ใช้เรียงเกมใหม่ล่าสุด)
+    var trailerURL: String? = nil   // ลิงก์ตัวอย่างเกม YouTube (ไม่ใส่ก็ได้)
 
     // จับคู่ชื่อตัวแปร Swift ↔ ชื่อคอลัมน์ในฐานข้อมูล
     enum CodingKeys: String, CodingKey {
@@ -41,6 +42,7 @@ nonisolated struct Game: Codable, Identifiable, FetchableRecord, MutablePersista
         case coverURL = "cover_url"
         case itchURL = "itch_url"
         case createdAt = "created_at"
+        case trailerURL = "trailer_url"
     }
 
     // บันทึกเกมใหม่เสร็จ → เอาเลข game_id ที่ฐานข้อมูลสร้างให้ ใส่กลับมา
@@ -67,6 +69,7 @@ nonisolated struct GameSummary: Codable, Identifiable, FetchableRecord {
     var developerName: String   // ชื่อ developer (ดึงมาจากตาราง users)
     var averageRating: Double?  // คะแนนเฉลี่ย เช่น 4.5 (nil = ยังไม่มีใครรีวิว)
     var reviewCount: Int        // จำนวนรีวิวทั้งหมด
+    var trailerURL: String? = nil   // ลิงก์ตัวอย่างเกม YouTube (nil = ไม่มี)
 
     // จับคู่ชื่อ: ฝั่งขวาคือชื่อคอลัมน์ที่ได้จาก SQL ใน DatabaseManager
     enum CodingKeys: String, CodingKey {
@@ -79,6 +82,7 @@ nonisolated struct GameSummary: Codable, Identifiable, FetchableRecord {
         case developerName = "developer_name"   // มาจาก  u.username AS developer_name
         case averageRating = "avg_rating"       // มาจาก  AVG(r.rating) AS avg_rating
         case reviewCount = "review_count"       // มาจาก  COUNT(r.review_id) AS review_count
+        case trailerURL = "trailer_url"
     }
 
     // คะแนนแบบข้อความ พร้อมเอาไปโชว์บนหน้าจอเลย
