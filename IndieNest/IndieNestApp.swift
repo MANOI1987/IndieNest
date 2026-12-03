@@ -38,46 +38,12 @@ struct RootView: View {
     var body: some View {
         // auth เป็น @Observable → พอล็อกอิน/ออกจากระบบ ตรงนี้จะสลับหน้าเองทันที
         if auth.isLoggedIn {
-            // ล็อกอินแล้ว → หน้าหลัก (โดจิจะเปลี่ยน ContentView เป็น MainTabView)
+            // ล็อกอินแล้ว → เมนูล่าง 5 แท็บ (ContentView → MainTabView)
             ContentView()
-                // วางแถบไว้ด้านบนของหน้าจอ
-                .safeAreaInset(edge: .top) {
-                    LoggedInBar()   // แถบชั่วคราว: เปิดหน้า Profile ได้ จนกว่าโดจิจะทำเมนูล่าง (MainTabView)
-                }
         } else {
             // ยังไม่ล็อกอิน → หน้า Login
             LoginView()
         }
-    }
-}
-
-// แถบด้านบน (ชั่วคราว): บอกว่าใครล็อกอินอยู่ + ปุ่มเปิดหน้าโปรไฟล์
-// พอโดจิทำ MainTabView (มีแท็บ Profile) เสร็จ ให้ลบแถบนี้ทิ้งได้เลย
-struct LoggedInBar: View {
-    @Environment(AuthManager.self) private var auth
-    @State private var showProfile = false      // true = เปิดหน้าโปรไฟล์
-
-    var body: some View {
-        // HStack = เรียงของจากซ้ายไปขวา
-        HStack {
-            // ชื่อผู้ใช้และบทบาท เช่น "👋 player1 (player)"
-            // ?? "" = ถ้าไม่มีค่า (nil) ให้แสดงเป็นข้อความว่าง
-            Text("👋 \(auth.currentUser?.username ?? "") (\(auth.currentUser?.role ?? ""))")
-            Spacer()    // ดันปุ่มไปชิดขวา
-            Button {
-                showProfile = true
-            } label: {
-                Label("โปรไฟล์", systemImage: "person.crop.circle")
-            }
-        }
-        // เปิดหน้าโปรไฟล์แบบเลื่อนขึ้นจากด้านล่าง (ออกจากระบบได้ในหน้านั้น)
-        .sheet(isPresented: $showProfile) {
-            ProfileView()
-        }
-        .font(.footnote)
-        .padding(.horizontal)       // เว้นซ้ายขวา
-        .padding(.vertical, 8)      // เว้นบนล่าง
-        .background(.bar)           // พื้นหลังแบบแถบเมนูของ iOS
     }
 }
 
@@ -86,5 +52,5 @@ struct LoggedInBar: View {
 #Preview("แอป IndieNest") {
     RootView()
         // ใช้ที่เก็บค่าใหม่ทุกครั้ง → Preview เริ่มที่หน้า Login เสมอ
-        .environment(AuthManager(defaults: UserDefaults(suiteName: UUID().uuidString)!))
+        .environment(previewAuth())
 }

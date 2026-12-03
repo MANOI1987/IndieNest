@@ -4,8 +4,10 @@
 //
 //  Created by kanisorn on 2/12/2569 BE.
 //
-
-import Foundation
+//  การ์ดเกมกลาง ใช้ได้ทุกหน้า (Home, Explore, Hidden Gems, Bookmarks, My Games)
+//  วิธีใช้:  GameCardView(game: summary)
+//           GameCardView(game: summary, showsDeveloper: false)   // ซ่อนชื่อคนทำ (เช่น หน้า My Games)
+//
 
 import SwiftUI
 
@@ -13,6 +15,9 @@ struct GameCardView: View {
 
     // รับข้อมูลเกมจากหน้าที่เรียกใช้งาน
     let game: GameSummary
+
+    // แสดงชื่อ developer ไหม (ค่าเริ่มต้น = แสดง)
+    var showsDeveloper: Bool = true
 
     var body: some View {
 
@@ -26,8 +31,8 @@ struct GameCardView: View {
                     image
                         .resizable()
                         .scaledToFill()
-
                 } else {
+                    // ไม่มีรูป / โหลดไม่สำเร็จ → ไอคอนจอยเกม
                     ZStack {
                         Color.gray.opacity(0.15)
 
@@ -40,10 +45,8 @@ struct GameCardView: View {
             .frame(width: 105, height: 120)
             .clipShape(RoundedRectangle(cornerRadius: 12))
 
-
             // MARK: - ข้อมูลเกม
 
-            
             VStack(alignment: .leading, spacing: 7) {
 
                 // ชื่อเกม
@@ -56,11 +59,15 @@ struct GameCardView: View {
                 Text(game.genre)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
 
                 // Developer
-                Text("โดย \(game.developerName)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if showsDeveloper {
+                    Text("โดย \(game.developerName)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
 
                 // คะแนนและจำนวนรีวิว
                 HStack(spacing: 5) {
@@ -78,12 +85,14 @@ struct GameCardView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 120, alignment: .center)
-
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
+        .contentShape(RoundedRectangle(cornerRadius: 16))     // กดได้ทั้งการ์ด (ใช้กับ NavigationLink)
+        // VoiceOver อ่านทั้งการ์ดเป็นประโยคเดียว
+        .accessibilityElement(children: .combine)
     }
 }
 

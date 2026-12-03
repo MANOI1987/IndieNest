@@ -5,7 +5,7 @@
 //  ไฟล์นี้คืออะไร:
 //  หน้า "เกมที่บันทึกไว้" (Bookmarks / Saved Games List) — Issue #4
 //    - ดูรายการเกมที่ผู้ใช้กดบันทึกไว้ (บันทึกล่าสุดอยู่บน)
-//    - เอาออกได้ 2 วิธี: กดปุ่ม 🔖 ท้ายแถว หรือปัดแถวไปทางซ้าย
+//    - เอาออกได้ 2 วิธี: กดปุ่ม 🔖 มุมขวาบนของการ์ด หรือปัดการ์ดไปทางซ้าย
 //    - ยังไม่ได้บันทึกเกมไหน → โชว์หน้าว่างพร้อมคำแนะนำ
 //
 //  ใช้ได้ทั้ง Player และ Developer
@@ -33,20 +33,22 @@ struct BookmarksView: View {
 
             // ---------- รายการเกม ----------
             ForEach(games) { game in
-                HStack {
-                    // ข้อมูลเกม (ชั่วคราว: พอโดจิทำ GameCardView เสร็จ ให้เปลี่ยนเป็น GameCardView)
-                    MyGameRow(game: game)
-                    Spacer()
-                    // ปุ่มเอาออก
-                    Button {
-                        remove(game)
-                    } label: {
-                        Image(systemName: "bookmark.slash")
-                            .foregroundStyle(.red)
+                GameCardView(game: game)                // การ์ดเกมของโดจิ (ใช้แบบเดียวกันทั้งแอป)
+                    // กดการ์ด → หน้ารายละเอียดเกม (ลิงก์ซ่อนไว้ด้านหลัง จะได้ไม่มีลูกศร > ในแถว)
+                    .background(NavigationLink("", destination: GameDetailView(gameId: game.id)).opacity(0))
+                    // วางปุ่มเอาออกไว้มุมขวาบนของการ์ด
+                    .overlay(alignment: .topTrailing) {
+                        Button {
+                            remove(game)
+                        } label: {
+                            Image(systemName: "bookmark.slash.fill")
+                                .foregroundStyle(.red)
+                                .padding(10)
+                        }
+                        .buttonStyle(.borderless)       // ให้กดได้เฉพาะไอคอน ไม่ใช่ทั้งการ์ด
+                        .accessibilityLabel("เอาออกจากที่บันทึกไว้")
                     }
-                    .buttonStyle(.borderless)       // ให้กดได้เฉพาะไอคอน ไม่ใช่ทั้งแถว
-                    .accessibilityLabel("เอาออกจากที่บันทึกไว้")
-                }
+                    .listRowSeparator(.hidden)          // ไม่ต้องมีเส้นคั่น เพราะการ์ดมีกรอบอยู่แล้ว
                 // ปัดซ้ายแล้วมีปุ่ม "เอาออก"
                 .swipeActions {
                     Button("เอาออก", role: .destructive) {
@@ -60,6 +62,7 @@ struct BookmarksView: View {
                 Text(errorMessage).foregroundStyle(.red)
             }
         }
+        .listStyle(.plain)                  // แบบเรียบ ให้การ์ดเต็มความกว้าง
         .navigationTitle("เกมที่บันทึกไว้")
         .onAppear(perform: loadGames)       // เปิดหน้า → โหลดรายการ
         .refreshable { loadGames() }        // ดึงหน้าจอลง → โหลดใหม่

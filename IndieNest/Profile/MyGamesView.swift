@@ -33,7 +33,10 @@ struct MyGamesView: View {
 
             // ---------- รายการเกม ----------
             ForEach(games) { game in
-                MyGameRow(game: game)
+                GameCardView(game: game, showsDeveloper: false)   // หน้านี้เป็นเกมของเราเอง ไม่ต้องโชว์ชื่อคนทำ
+                    // กดการ์ด → หน้ารายละเอียดเกม (ลิงก์ซ่อนไว้ด้านหลัง จะได้ไม่มีลูกศร > ในแถว)
+                    .background(NavigationLink("", destination: GameDetailView(gameId: game.id)).opacity(0))
+                    .listRowSeparator(.hidden)          // ไม่ต้องมีเส้นคั่น เพราะการ์ดมีกรอบอยู่แล้ว
                     // ปัดซ้ายแล้วมีปุ่ม "ลบ"
                     .swipeActions {
                         Button("ลบ", role: .destructive) {
@@ -47,6 +50,7 @@ struct MyGamesView: View {
                 Text(errorMessage).foregroundStyle(.red)
             }
         }
+        .listStyle(.plain)                  // แบบเรียบ ให้การ์ดเต็มความกว้าง
         .navigationTitle("เกมของฉัน")
         // ปุ่ม + มุมขวาบน
         .toolbar {
@@ -91,30 +95,13 @@ struct MyGamesView: View {
     // ลบเกม แล้วโหลดรายการใหม่
     func deleteGame(_ game: GameSummary) {
         do {
-            try DatabaseManager.shared.deleteGame(id: game.id)
+            // ส่ง id ของคนที่ล็อกอินไปด้วย → ฐานข้อมูลยอมให้ลบเฉพาะเกมของตัวเอง
+            try DatabaseManager.shared.deleteGame(id: game.id, ownerId: auth.currentUser?.id ?? -1)
             gameToDelete = nil
             loadGames()
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-}
-
-// แถวแสดงเกม 1 เกม (ชั่วคราว: พอโดจิทำ GameCardView เสร็จ ให้เปลี่ยนมาใช้ GameCardView แทน)
-struct MyGameRow: View {
-    let game: GameSummary
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(game.title)
-                .font(.headline)
-            Text(game.genre)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text("⭐️ \(game.ratingText)  (\(game.reviewCount) รีวิว)")
-                .font(.caption)
-        }
-        .padding(.vertical, 4)
     }
 }
 
