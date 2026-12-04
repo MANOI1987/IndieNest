@@ -65,6 +65,39 @@ struct DatabaseManagerTests {
         #expect(best.last?.title == "Action Game")   // ยังไม่มีรีวิว ต้องอยู่ท้ายสุด
     }
 
+    // เทส: Explore Dev ค้นหาชื่อ Developer ได้เฉพาะ role = developer และนับเกม/เรตติ้งถูกต้อง
+    @Test func searchDevelopers() throws {
+        let db = try makeDatabase()
+
+        // ไม่ใส่คำค้นหา → ได้ Developer ครบทั้ง 2 คน (เรียงตามจำนวนเกมมากไปน้อย: dev2 มี 3 เกม, dev1 มี 2 เกม)
+        let allDevs = try db.searchDevelopers()
+        #expect(allDevs.map { $0.username } == ["dev2", "dev1"])
+
+        // เช็กสถิติของ dev2 (3 เกม, 4 รีวิว, เฉลี่ย 3.5) และ dev1 (2 เกม, 8 รีวิว, เฉลี่ย 4.5)
+        #expect(allDevs[0].gameCount == 3)
+        #expect(allDevs[0].reviewCount == 4)
+        #expect(allDevs[0].ratingText == "3.5")
+
+        #expect(allDevs[1].gameCount == 2)
+        #expect(allDevs[1].reviewCount == 8)
+        #expect(allDevs[1].ratingText == "4.5")
+
+        // ค้นหาจากชื่อ (รองรับพิมพ์เล็ก/พิมพ์ใหญ่ และไม่ติด player)
+        #expect(try db.searchDevelopers(text: "dev1").map { $0.username } == ["dev1"])
+        #expect(try db.searchDevelopers(text: "DEV2").map { $0.username } == ["dev2"])
+        #expect(try db.searchDevelopers(text: "player").isEmpty)
+        #expect(try db.searchDevelopers(text: "nobody").isEmpty)
+
+        // Developer ที่เพิ่งสมัครใหม่และยังไม่มีเกม ต้องค้นหาเจอด้วยค่าเริ่มต้น (0 เกม, "-")
+        _ = try db.register(username: "freshdev", email: "fresh@test.com", password: "pw", role: "developer")
+        let fresh = try db.searchDevelopers(text: "fresh")
+        #expect(fresh.count == 1)
+        #expect(fresh[0].username == "freshdev")
+        #expect(fresh[0].gameCount == 0)
+        #expect(fresh[0].reviewCount == 0)
+        #expect(fresh[0].ratingText == "-")
+    }
+
     // เทส: Login ด้วยชื่อหรืออีเมลได้ และรหัสผิดต้องเข้าไม่ได้
     @Test func login() throws {
         let db = try makeDatabase()

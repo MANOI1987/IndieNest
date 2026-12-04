@@ -225,6 +225,33 @@ class DatabaseManager {
         }
     }
 
+    // MARK: - Developer (Explore Dev)
+
+    // Explore Dev: ค้นหา Developer จากชื่อ + สรุปจำนวนเกม คะแนนเฉลี่ย และจำนวนรีวิว
+    //   text = คำค้นหา ("" = แสดง Developer ทุกคน)
+    //   ใช้ LEFT JOIN เพื่อให้ Developer ที่ยังไม่มีเกมหรือยังไม่มีรีวิวแสดงด้วย
+    //   ใช้ COUNT(DISTINCT g.game_id) เพื่อนับจำนวนเกมไม่ให้ซ้ำซ้อนจากตาราง reviews
+    func searchDevelopers(text: String = "") throws -> [DeveloperSummary] {
+        let sql = """
+            SELECT u.user_id,
+                   u.username,
+                   COUNT(DISTINCT g.game_id) AS game_count,
+                   AVG(r.rating)             AS avg_rating,
+                   COUNT(r.review_id)        AS review_count
+            FROM users u
+            LEFT JOIN games g   ON g.user_id = u.user_id
+            LEFT JOIN reviews r ON r.game_id = g.game_id
+            WHERE u.role = 'developer'
+              AND u.username LIKE ?
+            GROUP BY u.user_id
+            ORDER BY game_count DESC, u.username ASC
+            """
+        let keyword = "%\(text)%"
+        return try dbQueue.read { db in
+            try DeveloperSummary.fetchAll(db, sql: sql, arguments: [keyword])
+        }
+    }
+
     // Hidden Gems: เกมดีที่ยังไม่ค่อยมีคนรู้จัก
     // เกณฑ์ = มีรีวิว 1-5 รีวิว (ยังไม่ดัง) และคะแนนเฉลี่ย 4.0 ขึ้นไป (แต่ดี)
     func fetchHiddenGems() throws -> [GameSummary] {

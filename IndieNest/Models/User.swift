@@ -47,3 +47,40 @@ nonisolated struct User: Codable, Identifiable, FetchableRecord, MutablePersista
         id = inserted.rowID
     }
 }
+
+// ======================================================================
+// DeveloperSummary: ข้อมูลสรุปของ Developer สำหรับแสดงในหน้า Explore Dev
+//   = ชื่อ Developer + จำนวนเกมที่โพสต์ + คะแนนเฉลี่ย + จำนวนรีวิวทั้งหมด
+//   ได้มาจากการ JOIN ตาราง users + games + reviews ใน DatabaseManager
+// ======================================================================
+nonisolated struct DeveloperSummary: Codable, Identifiable, FetchableRecord {
+
+    var id: Int64               // เลขประจำตัว Developer (user_id)
+    var username: String        // ชื่อ Developer
+    var gameCount: Int          // จำนวนเกมที่โพสต์ทั้งหมด
+    var averageRating: Double?  // คะแนนเฉลี่ยรวมทุกเกม (nil = ยังไม่มีรีวิว)
+    var reviewCount: Int        // จำนวนรีวิวรวมทุกเกม
+
+    // จับคู่ชื่อตัวแปร Swift ↔ ชื่อคอลัมน์ที่ได้จาก SQL ใน DatabaseManager
+    enum CodingKeys: String, CodingKey {
+        case id = "user_id"
+        case username
+        case gameCount = "game_count"
+        case averageRating = "avg_rating"
+        case reviewCount = "review_count"
+    }
+
+    // ตัวอักษรแรกของชื่อ (ตัวพิมพ์ใหญ่) สำหรับแสดงในวงกลมโปรไฟล์ เช่น "dev1" → "D"
+    var firstLetter: String {
+        String(username.prefix(1)).uppercased()
+    }
+
+    // คะแนนแบบข้อความ พร้อมเอาไปโชว์บนหน้าจอเลย
+    // เช่น 4.5 → "4.5", ถ้ายังไม่มีรีวิว → "-"
+    var ratingText: String {
+        if let averageRating {
+            return String(format: "%.1f", averageRating)
+        }
+        return "-"
+    }
+}
